@@ -1,0 +1,559 @@
+schema = 1
+
+[[source]]
+id = "cpus/cpu-t65"
+release = "kit-0.1.0"
+repository = "trx64-mc/sdk-foundation"
+commit = "082106aa073d8b38099ebea94d0d2959673d7310"
+archive_sha256 = "26c3f783da602fef5f16856bac67f8845cb503f728f284d5d81d8024e1f21096"
+
+[[source.file]]
+from = "blocks/cpus/cpu-t65/variants/c264/T65.vhd"
+to = "cores/c264/rtl/src/t65/T65.vhd"
+sha256 = "8923ff7a4ef10c8f30bb3ce847573b2429c86f19b31ca18452f9ee5fc4ca38c9"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/cpus/cpu-t65/variants/c264/T65_ALU.vhd"
+to = "cores/c264/rtl/src/t65/T65_ALU.vhd"
+sha256 = "4ee87d3d72e256a7a0de0c0a9ac902950f5cfa7d18504fb06f5607c4e078eaf7"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/cpus/cpu-t65/variants/c264/T65_MCode.vhd"
+to = "cores/c264/rtl/src/t65/T65_MCode.vhd"
+sha256 = "79b84bb75812cc28928214c36cc801f883c5e6b352a225b94068ab2d381b1f0e"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/cpus/cpu-t65/T65_Pack.vhd"
+to = "cores/c264/rtl/src/t65/T65_Pack.vhd"
+sha256 = "1d9b584832dba92d57e6510675791daa1ef737f349ebe145db1fe31c24675dfa"
+mode = "100644"
+
+[[source]]
+id = "host-platform/av-port"
+release = "kit-0.1.0"
+repository = "trx64-mc/sdk-foundation"
+commit = "082106aa073d8b38099ebea94d0d2959673d7310"
+archive_sha256 = "26c3f783da602fef5f16856bac67f8845cb503f728f284d5d81d8024e1f21096"
+
+[[source.file]]
+from = "blocks/host-platform/av-port/variants/c264/avid_pins.xdc"
+to = "cores/c264/mono/avid_pins.xdc"
+sha256 = "f8513e3dde1c690f11a666246ccb009a75a44ceeb8b72558eafe56bb2c74ca10"
+mode = "100644"
+
+[[source]]
+id = "host-platform/large-core-host"
+release = "kit-0.1.0"
+repository = "trx64-mc/sdk-foundation"
+commit = "082106aa073d8b38099ebea94d0d2959673d7310"
+archive_sha256 = "26c3f783da602fef5f16856bac67f8845cb503f728f284d5d81d8024e1f21096"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/app_i2c.v"
+to = "cores/c264/mono/host/app_i2c.v"
+sha256 = "505afb25cf9d0824d61dce57192dd38a3b24cbb1a1df09eb97749b20144ffb7e"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/app_input.v"
+to = "cores/c264/mono/host/app_input.v"
+sha256 = "1a2728b74605c52ed1497f11707268b378c55dbcee03a90c9184b4e621c51d06"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/av_rgb.v"
+to = "cores/c264/mono/host/av_rgb.v"
+sha256 = "429e46a4f436bad774273620fdd3ad4c56f2c1a007f8be433d015e90b2d6bd5a"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/bling_io.v"
+to = "cores/c264/mono/host/bling_io.v"
+sha256 = "eba3d176bdb815ed0e996c74f4ddc685ca8f55a5a3f5e472f0f26f081b3e5ead"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/bling_keyboard.v"
+to = "cores/c264/mono/host/bling_keyboard.v"
+sha256 = "afe37d0ac7b18313cf40d1e3ec5c5889bd63b775f3410104f72d01379a472ee4"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/bootrom_pkg.vhd"
+to = "cores/c264/mono/host/bootrom_pkg.vhd"
+sha256 = "23af547c23e6bfdceda087c3f48fecf800be3b485dfb4701e706a3219a9ebd33"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/c64_text.v"
+to = "cores/c264/mono/host/c64_text.v"
+sha256 = "32d91c43e9d011f15c7e0fbe14bf07e7f5f841676f21398b2ce320584c63e9b2"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/c64u_keyboard.v"
+to = "cores/c264/mono/host/c64u_keyboard.v"
+sha256 = "1e8d852d2ba4bc78be537b87b064dbed0713047317397ecdbf9210d5f29e5a9c"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/cache_cfg_pkg.vhd"
+to = "cores/c264/mono/host/cache_cfg_pkg.vhd"
+sha256 = "67a1cf45d1d470533ffa3534d001c92142c36011919759d2c5cbbdbdcb3978e9"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/cal_seq.v"
+to = "cores/c264/mono/host/cal_seq.v"
+sha256 = "c007f73250cd72b6850d894222d0891a62026883a5adead472fdb9026bc62236"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/cart_fill.v"
+to = "cores/c264/mono/host/cart_fill.v"
+sha256 = "234c00a1e1e1e07312682477ab5afea643bc533e2ff6fcd97204d9aa645f201d"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/case_leds.v"
+to = "cores/c264/mono/host/case_leds.v"
+sha256 = "22b0d1a93de85f2e23c0b3e5617790cb25cb42dea46575e161fecc7cbcebccba"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/cdce_mode.v"
+to = "cores/c264/mono/host/cdce_mode.v"
+sha256 = "38c385347918ba079946873cb82d82e4cf99ab0ead4d08afc7ba58e51ba13512"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/con_ring.v"
+to = "cores/c264/mono/host/con_ring.v"
+sha256 = "64140e6e8d80a39f4bfaaaa767aa611987a495ccd8b8a5fa7559915269dcd4b3"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/ddr2_ctrl.v"
+to = "cores/c264/mono/host/ddr2_ctrl.v"
+sha256 = "96814a264252bbd07cf2dec49b0b75f520907af2634877ee090160d0af51acad"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/ddr2_lean.v"
+to = "cores/c264/mono/host/ddr2_lean.v"
+sha256 = "c58e7384237ccb9176aa84f06a2bf86a0ed2bf34f8e3640b546bdad5a9a64b87"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/ddr2_pins.xdc"
+to = "cores/c264/mono/host/ddr2_pins.xdc"
+sha256 = "fe8a80feaaf6349cfcfdbb7e83547a1f07ecf922d25d9af7916515525546a691"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/ddr2_port.v"
+to = "cores/c264/mono/host/ddr2_port.v"
+sha256 = "470bf676b4fe289cb9c4f7f651347d1f17b46a15b1a7ec6cd40a94f2289916fb"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/dfx_decouple.v"
+to = "cores/c264/mono/host/dfx_decouple.v"
+sha256 = "a41ee63ac2564793e0a5ed4d0c358dc8c1b1745d37128f50b6b6759f3a4fbda9"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/esp_ctl.v"
+to = "cores/c264/mono/host/esp_ctl.v"
+sha256 = "e57b38bcf8c61a9c27fd2be1bd432cf0db8008218a737811c0bcc68ffe88b562"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/flash_gate.vhd"
+to = "cores/c264/mono/host/flash_gate.vhd"
+sha256 = "8e116d2031628c6610f268394d8ac33541f0a8a1c3d2b791798072080c685490"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/gideon_vhdl.tcl"
+to = "cores/c264/mono/host/gideon_vhdl.tcl"
+sha256 = "1ca451ab716e70bf6e4eb12950078b73813c9c943f1ca4734cfebf3d3ea60134"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/hdmi_enc/hdmi.v"
+to = "cores/c264/mono/host/hdmi_enc/hdmi.v"
+sha256 = "ea73b4f3edd0c4c5aa3b92205620342ba4568ac509ddc66f00164051051e49a6"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/hdmi_modes.vh"
+to = "cores/c264/mono/host/hdmi_modes.vh"
+sha256 = "adbd0161c4b2753a779de42a67280326e3544b04c493b7e6fed600593d45d768"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/variants/c264/hdmi_out.v"
+to = "cores/c264/mono/host/hdmi_out.v"
+sha256 = "36ee834f6da79080464f3689797ad5336fcd415e8adaa99188813c17058c8654"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/hdmi_timing.v"
+to = "cores/c264/mono/host/hdmi_timing.v"
+sha256 = "7bdb192f5dec5bb8cb38058025882dc7401ad9b7c56e7805ee54a7b101ed190a"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/i2s_out.v"
+to = "cores/c264/mono/host/i2s_out.v"
+sha256 = "a4e956a4c64ea7388944879b624320167744eb02ecb1fb7c8f69734a0e7f19bc"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/jtag_dbg.v"
+to = "cores/c264/mono/host/jtag_dbg.v"
+sha256 = "5562d6d760c1db985049915cb1b43ba89b0fba37e2eef8da7f81860d7c0870e9"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/mem/ovl_font12.mem"
+to = "cores/c264/mono/host/mem/ovl_font12.mem"
+sha256 = "a2e0a48430d58b6cd9b1af6e2095c83a5a2406c4d0516027faecfca052a2e3d4"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/mem/ovl_font8.mem"
+to = "cores/c264/mono/host/mem/ovl_font8.mem"
+sha256 = "73dd4f5861066a09dbdb1c7dc80ce8e5667374aac1e38ed6712ce144fd537aa4"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/mode_ctl.v"
+to = "cores/c264/mono/host/mode_ctl.v"
+sha256 = "c4de6fd49be113c941fa5a3685f42e0dcc5cd307de557ba81b16daf0c0a3ca6d"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/variants/c264/mode_req.v"
+to = "cores/c264/mono/host/mode_req.v"
+sha256 = "d84f8b78dc75f3a4161af1ae7afe2672bf4cb6924911fb1a86fb3fdab6c2baa0"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/variants/c264/overlay.v"
+to = "cores/c264/mono/host/overlay.v"
+sha256 = "626dada9ff15b4937976f473b27ac2390ee6bed12d2f30cf9c8cf5d169eba25a"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/pal_ram.v"
+to = "cores/c264/mono/host/pal_ram.v"
+sha256 = "edfad4b74fb88e9c122f74d2359b11e69ca56a50e6ad6c956744656b6e1a37bd"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/pins.xdc"
+to = "cores/c264/mono/host/pins.xdc"
+sha256 = "4285a41fb9db6ab860be263191ba739110a3cf20e22a16496595c2aa7957632f"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/pix_layer.v"
+to = "cores/c264/mono/host/pix_layer.v"
+sha256 = "8a6bd970465bdac750580fda1e0e9229c6748e00569881c0d01fbf26e72c5ab9"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/pktport_host.v"
+to = "cores/c264/mono/host/pktport_host.v"
+sha256 = "1992075a38a2f9641193fcfa67cc8d104e9df46955d24a6fe783d70312535809"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/portlock_clk.v"
+to = "cores/c264/mono/host/portlock_clk.v"
+sha256 = "9557a50c17396c6f9ae13413486ad33ff042e9ee558107f2d1e4e0e973ae7ba8"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/pseudo_dpram_8x32_x7.vhd"
+to = "cores/c264/mono/host/pseudo_dpram_8x32_x7.vhd"
+sha256 = "dcd5b331c2c0928a24750e90a370a973f9d7a52410693286ca9da3c61b7201c1"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/reu_ddr_map.v"
+to = "cores/c264/mono/host/reu_ddr_map.v"
+sha256 = "79086cfb382b6cdb5242f674b4ad65ae072ebe446a5380cb4d32af68e0c029bf"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/rv_dbg.v"
+to = "cores/c264/mono/host/rv_dbg.v"
+sha256 = "32579aa9737ea91b8bee0b72004a25b5d157701ccf98895d435c65861d07e5f5"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/rv_dcache.vhd"
+to = "cores/c264/mono/host/rv_dcache.vhd"
+sha256 = "a1cdb64201875efe2f02c434002e6e0bf461706fb0fbf8d9cd49a488dc1b376d"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/rv_icache.vhd"
+to = "cores/c264/mono/host/rv_icache.vhd"
+sha256 = "6bdb07d1de94fa277d5a9a814c0f8718075ff06b816a49a347e97c49170d631e"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/rvlite_wrapper_dc.vhd"
+to = "cores/c264/mono/host/rvlite_wrapper_dc.vhd"
+sha256 = "28012962994c96b5426fe792929eb64468cd8990b183573dd0d49f35f215f3d9"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/variants/c264/top.v"
+to = "cores/c264/mono/host/top.v"
+sha256 = "66f793fc740f0b8457fb68abcb1bd583527dcf92c7c34c9045a02ad34085bd51"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/trx_gain.v"
+to = "cores/c264/mono/host/trx_gain.v"
+sha256 = "fcd5d2eb97271b07cd1f69459ac0d71cbfab026778e744644537b7e093fde497"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/trx_tone.v"
+to = "cores/c264/mono/host/trx_tone.v"
+sha256 = "c705f7e9bf822a32804c871d649016b72d93aaab998b9aa980b423861b81121a"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/uci_unit.vhd"
+to = "cores/c264/mono/host/uci_unit.vhd"
+sha256 = "705179702e4be82a2d0235d6c9cb1706f79dedadcdbab760fd7c1219e697fc2a"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/ui_buttons.v"
+to = "cores/c264/mono/host/ui_buttons.v"
+sha256 = "c275c19ecf8826bce31eb0a7e4cddd49ef3b7b4fc2124d188a1ef5055217bb03"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/ultimate_sys.vhd"
+to = "cores/c264/mono/host/ultimate_sys.vhd"
+sha256 = "677c80f22174fa511322cb6657d806756ef0dd869930b0fef79963c00bd35a57"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/usb_dpram.vhd"
+to = "cores/c264/mono/host/usb_dpram.vhd"
+sha256 = "a82bd587f45786ffffdc016840d1b388e74f1d5ad663d0d91f5d1089b4c37af0"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/usb_phy.v"
+to = "cores/c264/mono/host/usb_phy.v"
+sha256 = "edf86e3ce3ad9783da85f123a61ba31a3a3ba59403c67a730522e5c3bbf26a82"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/usb_pins.xdc"
+to = "cores/c264/mono/host/usb_pins.xdc"
+sha256 = "a54bef36e0616d4a55b58e5838c1d909aca4e0110cead44879c516c1bd3a99e2"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/host-platform/large-core-host/vic_scaler.v"
+to = "cores/c264/mono/host/vic_scaler.v"
+sha256 = "256ffaa8d4cd613d603e058316ab82eb42959f03ff75958f09a402f026e28e6e"
+mode = "100644"
+
+[[source]]
+id = "reference-machines/c264"
+release = "kit-0.1.0"
+repository = "trx64-mc/sdk-foundation"
+commit = "082106aa073d8b38099ebea94d0d2959673d7310"
+archive_sha256 = "26c3f783da602fef5f16856bac67f8845cb503f728f284d5d81d8024e1f21096"
+
+[[source.file]]
+from = "blocks/reference-machines/c264/core_sources.tcl"
+to = "cores/c264/core_sources.tcl"
+sha256 = "6ae3c497c19f85e4362a1ee2388c1bfffe89f33a46faed6457287a3ca6e4a3a1"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/reference-machines/c264/layer2_c264.v"
+to = "cores/c264/layer2_c264.v"
+sha256 = "a40954f50f80d127ea86d3ebfd3a4a6549d3f202c71d247a22d145b139c67368"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/reference-machines/c264/mono/build_mono.tcl"
+to = "cores/c264/mono/build_mono.tcl"
+sha256 = "5c71689336482b8f709dfdcb4eec61682dc1579f3124356963fd6961d3733fb9"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/reference-machines/c264/rtl/LICENSE"
+to = "cores/c264/rtl/LICENSE"
+sha256 = "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/reference-machines/c264/rtl/NOTICE"
+to = "cores/c264/rtl/NOTICE"
+sha256 = "501ffa55acb72ba524fda571fe2e96a67f967797a5465e2577f3569c6024b1bd"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/reference-machines/c264/rtl/trx/c264_audio.v"
+to = "cores/c264/rtl/trx/c264_audio.v"
+sha256 = "850c8e788168d8de574898679ed1e20c415e7fc035f40da026a33549ba6c8286"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/reference-machines/c264/rtl/trx/c264_core.v"
+to = "cores/c264/rtl/trx/c264_core.v"
+sha256 = "dbe13217776b232d31cc7f4d1638988e0573c7a788f5752dd96d99142197e82b"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/reference-machines/c264/rtl/trx/c264_cpu.v"
+to = "cores/c264/rtl/trx/c264_cpu.v"
+sha256 = "416cbe646016c4ef297bdee909ce13342e0b31ea6437b8790f180f46a682d38c"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/reference-machines/c264/rtl/trx/c264_keys.v"
+to = "cores/c264/rtl/trx/c264_keys.v"
+sha256 = "638af2c8466222d80c454ea096228cbc39ae730fc570525a10c7c874f2bccdcf"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/reference-machines/c264/rtl/trx/c264_mem.v"
+to = "cores/c264/rtl/trx/c264_mem.v"
+sha256 = "df3723c1f52f05a96ff11e1f86b616640c9c4081e2cd3056128b21cfea4a4e92"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/reference-machines/c264/rtl/trx/c264_nco.v"
+to = "cores/c264/rtl/trx/c264_nco.v"
+sha256 = "a8fe3cf2b4222bec39c191d82ba202bdc55fbee97e68e73ce20bec8bcd9dd343"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/reference-machines/c264/rtl/trx/c264_pixw.v"
+to = "cores/c264/rtl/trx/c264_pixw.v"
+sha256 = "62185032c962814a3db061ec8af673b061af73e4fef5bee7821d124e8d8b1409"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/reference-machines/c264/rtl/trx/c264_regs.v"
+to = "cores/c264/rtl/trx/c264_regs.v"
+sha256 = "7d699a96e6213c95ff8dc464a342b531349788ce15d56944b320c2f8ccc2fa78"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/reference-machines/c264/rtl/trx/c264_std.v"
+to = "cores/c264/rtl/trx/c264_std.v"
+sha256 = "60c154b16496958aa68eabe847b574c350b57f9775304dec1c0903a5e980cc07"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/reference-machines/c264/rtl/trx/c264_win.v"
+to = "cores/c264/rtl/trx/c264_win.v"
+sha256 = "6b947895afdc6323cc10b0fac2b1db908912be6ee0e9cbbc6a0e929fd525dd64"
+mode = "100644"
+
+[[source]]
+id = "reference-machines/ddt-mandelbrot"
+release = "kit-0.1.0"
+repository = "trx64-mc/sdk-foundation"
+commit = "082106aa073d8b38099ebea94d0d2959673d7310"
+archive_sha256 = "26c3f783da602fef5f16856bac67f8845cb503f728f284d5d81d8024e1f21096"
+
+[[source.file]]
+from = "blocks/reference-machines/ddt-mandelbrot/mono/host/gtp_pins.xdc"
+to = "cores/c264/mono/host/gtp_pins.xdc"
+sha256 = "15c16bfc09b3312791c94c1538b62c471a3f7958920dc3ebafd0925eaff7edba"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/reference-machines/ddt-mandelbrot/mono/host/hdmi_enc/LICENSE-APACHE"
+to = "cores/c264/mono/host/hdmi_enc/LICENSE-APACHE"
+sha256 = "7c6c1ea9fbe1f376e2fc1ff4b0e5fe3f9896dd41f9fff101b7e69994a55f0d56"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/reference-machines/ddt-mandelbrot/mono/host/hdmi_enc/LICENSE-MIT"
+to = "cores/c264/mono/host/hdmi_enc/LICENSE-MIT"
+sha256 = "b39d2287911147fbe58a5a288aa0f2a38b4459575e168551c2a3e3853e01536d"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/reference-machines/ddt-mandelbrot/mono/host/hdmi_enc/audio_clock_regeneration_packet.sv"
+to = "cores/c264/mono/host/hdmi_enc/audio_clock_regeneration_packet.sv"
+sha256 = "c07e7b7b928792464d69f34d41b56fec380d2c4829f66bd864db383a2f326464"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/reference-machines/ddt-mandelbrot/mono/host/hdmi_enc/auxiliary_video_information_info_frame.sv"
+to = "cores/c264/mono/host/hdmi_enc/auxiliary_video_information_info_frame.sv"
+sha256 = "67a76d1f52e149306115f67180874bdfd63cd64def86ea3bc8124f83cedd412d"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/reference-machines/ddt-mandelbrot/mono/host/hdmi_enc/packet_assembler.sv"
+to = "cores/c264/mono/host/hdmi_enc/packet_assembler.sv"
+sha256 = "9345b3f303b4fed881a06856d62e43b93ba64376f50ca93165d0111e600ee822"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/reference-machines/ddt-mandelbrot/mono/host/hdmi_enc/packet_picker.sv"
+to = "cores/c264/mono/host/hdmi_enc/packet_picker.sv"
+sha256 = "b73a96bc5dc89ad9df82d0757883edb5e70038d6638857d6459a65c69662d083"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/reference-machines/ddt-mandelbrot/mono/host/hdmi_enc/tmds_channel.sv"
+to = "cores/c264/mono/host/hdmi_enc/tmds_channel.sv"
+sha256 = "24bc60b92e12b2b9b9ab1a5f52ef6785a3f582aa40f3771015c1ac46d1086d91"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/reference-machines/ddt-mandelbrot/mono/host/hdmi_gtp.v"
+to = "cores/c264/mono/host/hdmi_gtp.v"
+sha256 = "d651cc7d8c165b14bf7767b19e3eee942b180bddf01df0c9f2f090bf20bdda0c"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/reference-machines/ddt-mandelbrot/mono/host/tmds_rep.v"
+to = "cores/c264/mono/host/tmds_rep.v"
+sha256 = "e03eb52fc0bb63b5d80b1163e2ef1b9c6367ba2ce1dc3c3bec5cb70edfa12eed"
+mode = "100644"
+
+[[source]]
+id = "video-chips/video-ted"
+release = "kit-0.1.0"
+repository = "trx64-mc/sdk-foundation"
+commit = "082106aa073d8b38099ebea94d0d2959673d7310"
+archive_sha256 = "26c3f783da602fef5f16856bac67f8845cb503f728f284d5d81d8024e1f21096"
+
+[[source.file]]
+from = "blocks/video-chips/video-ted/colors_to_rgb.v"
+to = "cores/c264/rtl/src/colors_to_rgb.v"
+sha256 = "3d387efd8c221852f22b24c9bf91417bbec28f5ca4530accf2e86541c2f405c7"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/video-chips/video-ted/ted.v"
+to = "cores/c264/rtl/src/ted.v"
+sha256 = "d42b84a4befa1c135e6fa26fbf39e33938f14d0baef160cadd8e1abf9db6e7c8"
+mode = "100644"
