@@ -3,7 +3,7 @@
 // function ROMs) through the 16 KB aperture with ROM_SEL, model / RAM size / joystick swap as register settings taken in reset, Reset and Reload
 // ROMs, a .prg run or loaded through the PRG library (cbm_run.cc), a 16 or 32 KB cartridge image, and the picture: four 384 x 288 buffers the
 // core's frame writer fills, shown 3 x 3 on the pixel layer. The register block is cores/c264/rtl/trx/c264_regs.v. What the old application
-// did that this one does not: see the table in T90 section 5. The 1541 drive A is the cbm1541 library (T104.1 D15, cbm1541.cc), spliced in
+// did that this one does not: see the table in T90 section 5. Drive A (1541, 1571, 1581) is the cbm1541 library (T104.1 D15, cbm1541.cc), spliced in
 // through cbm1541_desc.h.
 #include "hk_defaults.h"
 #include "ctx.h"
@@ -75,12 +75,13 @@ static const RegBind b_joy   = { C264_JOY_SWAP, 0, 1, 0 };
 static const char *const dset_names[] = { "Off (file only)", "External datasette" };
 static const uint8_t dset_bytes[2] = { 0x00, 0x13 };
 static const RegBind b_dset = { C264_TAPE_PIN, 0, 0x13, dset_bytes };
-static const Setting settings[5 + CBM1541_NSETTINGS] = {
+static const Setting settings[5 + CBM1541_NSETTINGS + CBM_MODEL_NSETTINGS] = {
     { KEY_MODEL, model_names, 2, 1, WHEN_RESET, 0, &b_model, 0, 0, 0, 0, "Model" },
     { KEY_RAM,   ram_names,   2, 1, WHEN_RESET, 0, &b_ram, 0, 0, 0, 0, "RAM" },
     { KEY_SYSMODE, sysmode_names, 2, 0, WHEN_RESET, "c264.set_sysmode", 0, 0, 0, 0, 0, 0 },
     { KEY_JOY, joy_names, 2, 0, WHEN_RESET, 0, &b_joy, 0, "input", 0, 0, "Joystick ports" },
     { "Datasette port", dset_names, 2, 0, WHEN_LIVE, 0, &b_dset },
+    CBM_MODEL_SETTING,
     CBM1541_SETTINGS,
 };
 
@@ -168,7 +169,7 @@ static int pick_kernal(CoreCtx *c, OpOut &o)
 // The names the old application tried (the VICE names and the Commodore part numbers). The NTSC KERNAL is optional; System Mode NTSC takes it (T316 D8).
 // The two function ROMs are the Plus/4's 3-plus-1: without them the Plus/4 model has its BASIC and no built-in programs. BASIC and the function ROMs are
 // the same for both standards (VICE's plus4model.c gives every model the same ones).
-static const RomSpec roms[6] = {
+static const RomSpec roms[8] = {
     { "KERNAL", { "kernal.bin", "kernal", "kernal-318004-05.bin", "kernal.318004-05.bin", "318004-05.bin", 0 }, { C264_ROM_BYTES, 0 }, true, 0, "c264.put_kernal" },
     { "NTSC KERNAL", { "kernal-ntsc.bin", "kernal_ntsc.bin", NTSC_KERNAL_FILE, "kernal.318005-05.bin", "318005-05.bin", 0 }, { C264_ROM_BYTES, 0 }, false, 0, "c264.put_ntsc_kernal" },
     { "BASIC", { "basic.bin", "basic", "basic-318006-01.bin", "basic.318006-01.bin", "318006-01.bin", 0 }, { C264_ROM_BYTES, 0 }, true, 0, "c264.put_basic" },
@@ -177,6 +178,8 @@ static const RomSpec roms[6] = {
     { "Function ROM high (Plus/4)", { "3plus1hi.bin", "3plus1-317054-01.bin", "3-plus-1.317054-01.bin", "func-hi.bin", "317054-01.bin", 0 },
       { C264_ROM_BYTES, 0 }, false, 0, "c264.put_func_hi" },
     CBM1541_ROM,
+    CBM1571_ROM,
+    CBM1581_ROM,
 };
 
 // ---- control -------------------------------------------------------------------------------------------------------------------
@@ -337,24 +340,30 @@ static const FileAction prg_actions[] = {
     { "Load PRG (no reset, no start)", "c264.load_prg", file_bind, 1, false, 0, 0 },
 };
 static const FileAction bin_actions[] = { { "Load as cartridge (Plus/4)", "c264.cart_load", file_bind, 1, true, 0, 0 } };
-static const FileType filetypes[3 + CBM1541_NFILETYPES] = {
+static const FileType filetypes[3 + CBM1541_NFILETYPES + CBM1571_NFILETYPES + 1] = {
     { ".prg", prg_actions, 2 },
     { ".p00", prg_actions, 2 },
     { ".bin", bin_actions, 1 },
-    CBM1541_FILETYPES,
+    { ".d64", c1541_d64_actions, 5, ".prg", c1541_inner_actions, 2 },
+    { ".g64", c1541_g64_actions, 4, 0, 0, 0 },
+    CBM1571_FILETYPES,
+    CBM1581_FILETYPE,
+    { ".rom", c1541_rom_actions, 1, 0, 0, 0 },
 };
 
-static const Task tasks[3 + CBM1541_NTASKS] = {
+static const Task tasks[3 + CBM1541_NTASKS + CBM1571_NTASKS + CBM1581_NTASKS] = {
     { "Reset", "machine.cold_reset", 0, 0, true },
     { "Reload ROMs, reset", "machine.reload_roms", 0, 0, true },
     { "Eject cartridge and reset", "c264.cart_eject", 0, 0, true },
     CBM1541_TASKS,
+    CBM1571_TASKS,
+    CBM1581_TASKS,
 };
 
 static const MediaSlot media[] = {
     { "Program", "c264.program", 0, 0, 0 },
     { "Cartridge", "c264.cartridge", 0, 0, 0, 0, ".bin", "Load as cartridge (Plus/4)", 0, "Eject cartridge and reset" },
-    CBM1541_MEDIA,
+    CBM_DRIVES_MEDIA,
 };
 
 static const MemRegion c264_mem_regions[] = { { 0, 0x10000, MK_RAM, 0, 0, "RAM" } };
@@ -382,7 +391,7 @@ static void c264_register(OpRegistry &r)
     cbm1541_register(r);
 }
 
-// The 264 core carries the 1541 (drive_l2) on the serial bus; the cbm1541 library serves it (see vc20.cc).
+// The 264 core carries the drive (cbm_drive_l2: 1541, 1571, 1581) on the serial bus; the cbm1541 library serves it (see vc20.cc).
 static const char *const caps[] = { "iec", "drive_a" };
 
 extern const CoreDesc c264_desc;
@@ -394,10 +403,10 @@ const CoreDesc c264_desc = {
     "c16",
     "C16 Settings",
     1,
-    roms, 6,
-    settings, 5 + CBM1541_NSETTINGS,
-    tasks, 3 + CBM1541_NTASKS,
-    filetypes, 3 + CBM1541_NFILETYPES,
+    roms, 8,
+    settings, 5 + CBM1541_NSETTINGS + CBM_MODEL_NSETTINGS,
+    tasks, 3 + CBM1541_NTASKS + CBM1571_NTASKS + CBM1581_NTASKS,
+    filetypes, 3 + CBM1541_NFILETYPES + CBM1571_NFILETYPES + 1,
     media, 3,
     // 384 x 288 shown 3 x 3 (1152 x 864, 4:3), centred on 1920 x 1080; the buffers are the core's reset values of FB_BASE / FB_STRIDE
     { 384, 288, 3, 384, 108, C264_FB_ADDR, C264_FB_STRIDE_BYTES, 4, C264_FB_LATEST, C264_FRAME_SEQ, C264_FB_BASE, C264_FB_STRIDE },

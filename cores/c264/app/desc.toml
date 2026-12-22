@@ -23,7 +23,7 @@ service_op = "c264.service"            # a PRG waits for READY while the machine
 service_period_ms = 20
 type_op = "c264.type_script"
 run_op = "c264.run_prg"
-caps = ["iec", "drive_a"]              # the 264 carries the 1541 (drive_l2) on the serial bus
+caps = ["iec", "drive_a"]              # the 264 carries the drive (cbm_drive_l2) on the serial bus
 
 # 384 x 288 shown 3 x 3 (1152 x 864, 4:3), centred on 1920 x 1080; the buffers are the core's reset values of FB_BASE / FB_STRIDE
 [video]
@@ -88,6 +88,18 @@ sizes = [16384, 32768]
 shared = true
 put_op = "drive.put_rom"
 
+[[rom]]
+role = "1571 drive"
+names = ["1571.rom", "1571.bin", "dos1571.rom", "dos1571", "dos1571-318047-02.bin", "dos1571-310654-05.bin", "1571.310654-05.bin", "dos1571-310654-03.bin"]
+sizes = [32768]
+put_op = "drive.put_rom1571"
+
+[[rom]]
+role = "1581 drive"
+names = ["1581.rom", "1581.bin", "dos1581.rom", "dos1581-318045-02.bin"]
+sizes = [32768]
+put_op = "drive.put_rom1581"
+
 # ---- settings. Model, RAM size and the joystick swap are register bits taken at the core's next reset
 [[core_setting]]
 key = "Model (at next reset)"
@@ -128,6 +140,12 @@ reg_bind = { reg = "c264_machine.joy_swap", mask = 0x01 }
 key = "Datasette port"
 values = ["Off (file only)", "External datasette"]
 reg_bind = { reg = "c264_media.tape_pin", mask = 0x13, bytes = [0x00, 0x13] }
+
+# T332 D3: Auto is the 1541 until a disk needs another drive (.d71, .g71: the 1571; .d81: the 1581)
+[[core_setting]]
+key = "Drive model"
+values = ["Auto", "1541", "1571", "1581"]
+apply = "drive.set_model"
 
 # drive A (cbm1541_desc.h CBM1541_SETTINGS): the names and the defaults are Gideon's (c1541.cc:46-62): drive on, bus ID 8, no extra RAM, 100 ms swap delay
 [[core_setting]]
@@ -207,6 +225,44 @@ bind = [ { arg = "slot", str = "iec:drive_a" }, { arg = "path", text = true }, {
 ask = "Save as G64, name"
 ask_state = "drive.suggest.save_g64"
 
+[[task]]
+label = "Create blank D71"
+op = "drive.create"
+bind = [ { arg = "path", text = true }, { arg = "format", str = "d71" }, { arg = "name", str = "" } ]
+ask = "Name of the new D71"
+ask_state = "drive.suggest.d71"
+pick_dir = true
+
+[[task]]
+label = "Create blank G71"
+op = "drive.create"
+bind = [ { arg = "path", text = true }, { arg = "format", str = "g71" }, { arg = "name", str = "" } ]
+ask = "Name of the new G71"
+ask_state = "drive.suggest.g71"
+pick_dir = true
+
+[[task]]
+label = "Save Disk as D71"
+op = "drive.save"
+bind = [ { arg = "slot", str = "iec:drive_a" }, { arg = "path", text = true }, { arg = "format", str = "d71" } ]
+ask = "Save as D71, name"
+ask_state = "drive.suggest.save_d71"
+
+[[task]]
+label = "Save Disk as G71"
+op = "drive.save"
+bind = [ { arg = "slot", str = "iec:drive_a" }, { arg = "path", text = true }, { arg = "format", str = "g71" } ]
+ask = "Save as G71, name"
+ask_state = "drive.suggest.save_g71"
+
+[[task]]
+label = "Create blank D81"
+op = "drive.create"
+bind = [ { arg = "path", text = true }, { arg = "format", str = "d81" }, { arg = "name", str = "" } ]
+ask = "Name of the new D81"
+ask_state = "drive.suggest.d81"
+pick_dir = true
+
 # ---- media slots
 [[media]]
 name = "Program"
@@ -225,10 +281,10 @@ name = "Drive {Drive Bus ID}:"
 state = "drive.drive_a.image"
 eject_op = "drive.eject"
 eject_bind = [ { arg = "slot", str = "iec:drive_a" } ]
-exts = ".d64,.g64"
+exts = ".d64,.g64,.d71,.g71,.d81"
 mount = "Mount Disk"
-empty_tasks = "Create blank D64,Create blank G64"
-mounted_tasks = "Save Disk as D64,Save Disk as G64,Reset Drive"
+empty_tasks = "Create blank D64,Create blank G64,Create blank D71,Create blank G71,Create blank D81"
+mounted_tasks = "Save Disk as D64,Save Disk as G64,Save Disk as D71,Save Disk as G71,Reset Drive"
 
 # ---- file types
 [[filetype]]
@@ -323,6 +379,101 @@ ext = ".g64"
   label = "Run Disk"
   op = "drive.mount_run"
   bind = [ { arg = "slot", str = "iec:drive_a" }, { arg = "path", file = true } ]
+  closes_menu = true
+
+[[filetype]]
+ext = ".d71"
+inner_ext = ".prg"
+  [[filetype.action]]
+  label = "Mount Disk"
+  op = "drive.mount"
+  bind = [ { arg = "slot", str = "iec:drive_a" }, { arg = "path", file = true }, { arg = "mode", str = "rw" } ]
+  closes_menu = true
+  [[filetype.action]]
+  label = "Mount Disk Read Only"
+  op = "drive.mount"
+  bind = [ { arg = "slot", str = "iec:drive_a" }, { arg = "path", file = true }, { arg = "mode", str = "ro" } ]
+  closes_menu = true
+  [[filetype.action]]
+  label = "Mount Disk Unlinked"
+  op = "drive.mount"
+  bind = [ { arg = "slot", str = "iec:drive_a" }, { arg = "path", file = true }, { arg = "mode", str = "unlinked" } ]
+  closes_menu = true
+  [[filetype.action]]
+  label = "Run Disk"
+  op = "drive.mount_run"
+  bind = [ { arg = "slot", str = "iec:drive_a" }, { arg = "path", file = true } ]
+  closes_menu = true
+  [[filetype.action]]
+  label = "Browse Disk"
+  op = "menu.browse"
+  bind = [ { arg = "path", file = true } ]
+  [[filetype.inner]]
+  label = "Mount & Run"
+  op = "drive.mount_run_file"
+  bind = [ { arg = "slot", str = "iec:drive_a" }, { arg = "path", file = true }, { arg = "how", str = "dma" } ]
+  closes_menu = true
+  [[filetype.inner]]
+  label = "Real Run"
+  op = "drive.mount_run_file"
+  bind = [ { arg = "slot", str = "iec:drive_a" }, { arg = "path", file = true }, { arg = "how", str = "load" } ]
+  closes_menu = true
+
+[[filetype]]
+ext = ".g71"
+  [[filetype.action]]
+  label = "Mount Disk"
+  op = "drive.mount"
+  bind = [ { arg = "slot", str = "iec:drive_a" }, { arg = "path", file = true }, { arg = "mode", str = "rw" } ]
+  closes_menu = true
+  [[filetype.action]]
+  label = "Mount Disk Read Only"
+  op = "drive.mount"
+  bind = [ { arg = "slot", str = "iec:drive_a" }, { arg = "path", file = true }, { arg = "mode", str = "ro" } ]
+  closes_menu = true
+  [[filetype.action]]
+  label = "Mount Disk Unlinked"
+  op = "drive.mount"
+  bind = [ { arg = "slot", str = "iec:drive_a" }, { arg = "path", file = true }, { arg = "mode", str = "unlinked" } ]
+  closes_menu = true
+  [[filetype.action]]
+  label = "Run Disk"
+  op = "drive.mount_run"
+  bind = [ { arg = "slot", str = "iec:drive_a" }, { arg = "path", file = true } ]
+  closes_menu = true
+
+# the 1581 reads its sectors from the file: no unlinked mount
+[[filetype]]
+ext = ".d81"
+inner_ext = ".prg"
+  [[filetype.action]]
+  label = "Mount Disk"
+  op = "drive.mount"
+  bind = [ { arg = "slot", str = "iec:drive_a" }, { arg = "path", file = true }, { arg = "mode", str = "rw" } ]
+  closes_menu = true
+  [[filetype.action]]
+  label = "Mount Disk Read Only"
+  op = "drive.mount"
+  bind = [ { arg = "slot", str = "iec:drive_a" }, { arg = "path", file = true }, { arg = "mode", str = "ro" } ]
+  closes_menu = true
+  [[filetype.action]]
+  label = "Run Disk"
+  op = "drive.mount_run"
+  bind = [ { arg = "slot", str = "iec:drive_a" }, { arg = "path", file = true } ]
+  closes_menu = true
+  [[filetype.action]]
+  label = "Browse Disk"
+  op = "menu.browse"
+  bind = [ { arg = "path", file = true } ]
+  [[filetype.inner]]
+  label = "Mount & Run"
+  op = "drive.mount_run_file"
+  bind = [ { arg = "slot", str = "iec:drive_a" }, { arg = "path", file = true }, { arg = "how", str = "dma" } ]
+  closes_menu = true
+  [[filetype.inner]]
+  label = "Real Run"
+  op = "drive.mount_run_file"
+  bind = [ { arg = "slot", str = "iec:drive_a" }, { arg = "path", file = true }, { arg = "how", str = "load" } ]
   closes_menu = true
 
 # a ROM file picked in the browser: the drive takes it for this session (the operation checks 16 or 32 KB)

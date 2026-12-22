@@ -590,9 +590,10 @@ int main()
     {
         CHECK_STR(c264_desc.folder, "c16");
         CHECK_STR(c264_desc.cor_name, "Commodore 264 (C16, Plus/4)");
-        CHECK_EQ(c264_desc.nroms, 6);                                   // KERNAL, NTSC KERNAL (T316 D8, optional), BASIC, two function ROMs and the 1541's (cbm1541, optional)
-        CHECK(!c264_desc.roms[1].required && !c264_desc.roms[5].required);
-        CHECK_EQ(c264_desc.nsettings, 10);                              // five of the core (System Mode T316, the Datasette port, T214), the four of the drive and the LED Load Indicator (T159)
+        CHECK_EQ(c264_desc.nroms, 8);                                   // KERNAL, NTSC KERNAL (T316 D8, optional), BASIC, two function ROMs and the 1541's, 1571's and 1581's (cbm1541, optional)
+        CHECK(!c264_desc.roms[1].required && !c264_desc.roms[5].required && !c264_desc.roms[6].required && !c264_desc.roms[7].required);
+        CHECK(vice_name(c264_desc, "1571 drive", "dos1571-310654-05.bin") && vice_name(c264_desc, "1581 drive", "dos1581-318045-02.bin"));
+        CHECK_EQ(c264_desc.nsettings, 11);                              // five of the core (System Mode T316, the Datasette port, T214), the drive model (T332), the four of the drive and the LED Load Indicator (T159)
         CHECK(c264_desc.tasks[0].closes_menu && c264_desc.tasks[1].closes_menu && c264_desc.tasks[2].closes_menu);
         CHECK(desc_has_capability(&c264_desc, "drive_a") && desc_has_capability(&c264_desc, "iec"));
         CHECK(!desc_has_capability(&c264_desc, "tape") && !desc_has_capability(&c264_desc, "sid_sockets"));
@@ -668,6 +669,42 @@ int main()
         CHECK(!r.io.drv_resets.empty() && r.io.drv_resets.back().v == 6);
         ((CbmDrive *)r.c.drive)->set_reset_with_c64(false);
         CHECK(!reset_in_menu());
+        delete (CbmDrive *)r.c.drive; r.c.drive = 0;
+    }
+
+    // ---- T332 (#449): the three ROMs of the core's folder; Auto is the 1541, a .d71 brings the 1571 and a .d81 the 1581; the row "Drive model" fixes one
+    {
+        Rig r;
+        r.io.dm.multi = r.io.dm.has1571 = true;
+        DiskFs dfs(&r.fs);
+        r.c.fs = &dfs;
+        r.roms();
+        const Bytes s41 = pattern(5, 16384), s71 = pattern(9, 32768), s81 = pattern(6, 32768);
+        r.fs.put("/usb0/roms/c16/1541.rom", s41);
+        r.fs.put("/usb0/roms/c16/1571.rom", s71);
+        r.fs.put("/usb0/roms/c16/dos1581-318045-02.bin", s81);
+        r.fs.put("/usb0/a.d64", Bytes(174848, 0));
+        r.fs.put("/usb0/a.d71", Bytes(349696, 0));
+        r.fs.put("/usb0/a.d81", Bytes(819200, 0));
+        CHECK(r.boot());
+        auto mount = [&](const char *path) {
+            OpIn m[3] = { in_str("slot", "iec:drive_a"), in_str("path", path), in_str("mode", "rw") };
+            return ops_call(&r.c, "drive.mount", m, 3, &res);
+        };
+        auto model = [&](int v) { OpIn a = in_int("value", v); return ops_call(&r.c, "drive.set_model", &a, 1, &res); };
+        CHECK_STR(ops_state(&r.c, "hw.drive_a"), "1541");
+        CHECK_EQ(mount("/usb0/a.d71"), OPE_OK);
+        CHECK_STR(ops_state(&r.c, "hw.drive_a"), "1571");
+        CHECK(r.io.dm.rom() == s71);
+        CHECK_EQ(mount("/usb0/a.d81"), OPE_OK);
+        CHECK_STR(ops_state(&r.c, "hw.drive_a"), "1581");
+        CHECK(r.io.dm.rom() == s81);
+        CHECK_EQ(mount("/usb0/a.d64"), OPE_OK);
+        CHECK_STR(ops_state(&r.c, "hw.drive_a"), "1541");
+        CHECK_EQ(model(2), OPE_OK);
+        CHECK_STR(ops_state(&r.c, "hw.drive_a"), "1571");
+        CHECK_EQ(mount("/usb0/a.d81"), OPE_FAILED);
+        CHECK(strstr(res.msg, "set Drive model to Auto or 1581") != 0);
         delete (CbmDrive *)r.c.drive; r.c.drive = 0;
     }
 

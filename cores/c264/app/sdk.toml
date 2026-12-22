@@ -11,8 +11,8 @@ desc = "c264_desc"
 render = true
 # TOML A: the core's own (gateware.toml, checked against the RTL by tools/rtl_check.py) and the blocks of the host's TOML A (gateware/host.toml: the C264 is a large core on the host's pieces) that the
 # shared drivers (hw.cc) name: the host's mode register (cart_regs), the five ICAP blocks of the loader, the IEC block, whose version byte the board's IEC probe reads, and audio_master (the host's master
-# volume and tone: the rows Volume and Tone, T239.3 D36). The drive window is the core's own block drive_a (gateware.toml: the registers its drive_l2 has, no WD177x); the block drive_wd of the host is not
-# taken, so the drive library's WD177x code (d1541_wd.cc) compiles to nothing. No block of the cartridge page (c64cart), the ring (c64_debug), the DMA window (dma) or cmd_if is named, so board.cc runs no
+# volume and tone: the rows Volume and Tone, T239.3 D36). The drive window is the core's own block drive_a (gateware.toml, with drive_wd, the WD177x of its
+# 1581). No block of the cartridge page (c64cart), the ring (c64_debug), the DMA window (dma) or cmd_if is named, so board.cc runs no
 # cartridge, ring, REU or command interface probe in this app.
 toml_a = "gateware.toml"
 base_toml_a = "host.toml"
@@ -32,7 +32,7 @@ needs = ["cbm1541", "cbmrun"]
 # the REST and RPC transports make (svc_call; c264_memops) and the reach of its declaration over the UI service (c264_uicover). T239.5 D13: these are the 264's cases of the shared tests (TEST_APP_C264).
 tests = { unit = ["c264"], service = ["c264_descgen", "c264_romreq", "c264_mounts", "c264_joyswap"], ui = ["c264_ledcores", "c264_desc", "c264_hotkeys", "c264_keywalk"], api = ["c264_memops", "c264_uicover"] }
 
-# The 1541 drive A on the IEC bus (the C264's drive_l2): the shared library, the same sources as trx64u's app links (S12)
+# Drive A on the IEC bus (the C264's cbm_drive_l2: 1541, 1571, 1581): the shared library, the same sources as trx64u's app links (S12)
 [[library]]
 name = "cbm1541"
 sources = ["cbm1541.cc", "d1541_drive.cc", "d1541_gcr.cc", "d1541_wd.cc", "cbm1541_exports.cc"]

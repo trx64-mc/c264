@@ -3,5 +3,5 @@ id           = "c264"
 name         = "Commodore 264 (C16, Plus/4)"
 version      = "0.4.0"
 experimental = false
-layer2_extra = ["av_v60"]
+layer2_extra = ["av_v60", "IEC_RESET_O"]
 icon         = "logo/icon.rgb565"

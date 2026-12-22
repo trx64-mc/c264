@@ -1,6 +1,6 @@
 // T90: the Commodore 264 core (C16, C116, Plus/4) as a layer-2 module of the TRX64 Ultimate DFX design. Same ports as
 // layer2.v (the partition's edge is fixed, T79.1), a TED machine behind them (cores/c264/rtl, licences: NOTICE there). The
-// 1541 (drive_l2.vhd) and the IEC bus logic are the C64 module's own, instantiated the same way (as layer2_vc20.v); the
+// drive (cbm_drive_l2.vhd) and the IEC bus logic are the C64 module's own, instantiated the same way (as layer2_vc20.v); the
 // frame buffer of the host's pixel layer is written through the general DDR2 port e_* (c264_pixw); what this module does
 // not use sits at the idle value the host's decoupler holds (top.v, T79.1 section 7). Built only with TRX_CORE=c264
 // (host/build.tcl).
@@ -14,6 +14,7 @@ module layer2_c264 #(
     output wire IEC_CLOCK_O,
     input  wire IEC_DATA_I,
     output wire IEC_DATA_O,
+    output wire IEC_RESET_O,
     output wire SLOT_ADDRDIR,
     output wire SLOT_ADDROEn,
     output wire SLOT_BA,
@@ -264,24 +265,36 @@ module layer2_c264 #(
     wire drv_atn_i, drv_clk_i, drv_data_i;
     wire c2_halted, c2_running;
 
-    // the 1541 and the serial bus, as in layer2.v; the debug master of the C64 module is not here
+    // the drive (1541, 1571, 1581) and the serial bus, as in layer2.v; the debug master of the C64 module is not here
     wire [2:0] drva_leds_n;
     drive_leds_map drv_led_map (.drv_leds_n(drva_leds_n), .drive_leds_n(drive_leds_n));
-    drive_l2 drv (
+    wire drv_rst_n;
+    cbm_drive_l2 #(
+        .g_cpu_tag(8'h01), .g_floppy_tag(8'h02), .g_disk_tag(8'h03), .g_audio_tag(8'h04),
+        .g_audio_base(28'h0EC0000), .g_ram_base(28'h0EE0000)
+    ) drv (
         .clock(cpu_clk), .reset(cpu_rst), .tick_16MHz(drv_t16), .tick_4MHz(drv_t4), .tick_1kHz(drv_t1k),
-        .drv_io_read(drv_io_rd), .drv_io_write(drv_io_wr), .drv_io_addr(drv_io_addr), .drv_io_wdata(drv_io_wdata),
-        .drv_io_rdata(drv_io_rdata), .drv_io_ack(drv_io_ack), .drv_io_nc(drv_io_nc),
-        .gcr_io_read(gcr_io_rd), .gcr_io_write(gcr_io_wr), .gcr_io_addr(gcr_io_addr), .gcr_io_wdata(gcr_io_wdata),
-        .gcr_io_rdata(gcr_io_rdata), .gcr_io_ack(gcr_io_ack), .gcr_io_nc(gcr_io_nc),
+        .io_read(drv_io_rd), .io_write(drv_io_wr), .io_addr(drv_io_addr), .io_wdata(drv_io_wdata),
+        .io_rdata(drv_io_rdata), .io_ack(drv_io_ack), .io_nc(drv_io_nc), .io_irq(),
         .dp_req_tgl(drv_tgl), .dp_addr(drv_addr), .dp_we(drv_we), .dp_wdata(drv_wdata), .dp_be(drv_be),
         .dp_done_tgl(drv_done_tgl), .dp_rdata(drv_done_rdata),
         .snoop_tag(snp_tag), .snoop_request(snp_req), .snoop_rwn(snp_rwn), .snoop_addr(snp_addr),
         .snoop_be(snp_be), .snoop_wdata(snp_wdata), .snoop_rdata(snp_rdata), .snoop_rack(snp_rack),
         .snoop_rack_tag(snp_rack_tag), .snoop_dack_tag(snp_dack_tag),
-        .drive_stop(drv_c64_stop), .halt(1'b0), .c64_reset_n(drv_c64_rst_n), .iec_reset_n(iec_rst_n_cpu),
+        .drive_stop(drv_c64_stop), .halt(1'b0), .c64_reset_n(drv_c64_rst_n), .iec_reset_n(drv_rst_n),
         .iec_atn_i(drv_atn_i), .iec_clk_i(drv_clk_i), .iec_data_i(drv_data_i),
-        .iec_clk_o(drv_clk_o), .iec_data_o(drv_data_o), .leds_n(drva_leds_n),
-        .dbg(drive_dbg), .cpu_trace(), .cpu_trace_valid()
+        .iec_clk_o(drv_clk_o), .iec_data_o(drv_data_o), .iec_srq_i(1'b1), .iec_srq_o(), .leds_n(drva_leds_n)
+    );
+    assign drive_dbg = 256'd0;                  // the 1541's status words of the old drive wrapper; the app reads the drive's registers
+    cbm_gcr_l2 gcr (
+        .clock(cpu_clk), .reset(cpu_rst),
+        .gcr_io_read(gcr_io_rd), .gcr_io_write(gcr_io_wr), .gcr_io_addr(gcr_io_addr), .gcr_io_wdata(gcr_io_wdata),
+        .gcr_io_rdata(gcr_io_rdata), .gcr_io_ack(gcr_io_ack), .gcr_io_nc(gcr_io_nc)
+    );
+    // T332 D4: a real drive on the port resets with the machine
+    iec_reset iec_rst (
+        .clk(sys_clk), .machine_rst(~c2_running), .cpu_clk(cpu_clk), .port_off(iec_port_off), .port_reset_o(IEC_RESET_O),
+        .bus_rst_n_i(iec_rst_n_cpu), .drv_rst_n_o(drv_rst_n)
     );
 
     iec_bus iec (
