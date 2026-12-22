@@ -8,7 +8,7 @@ The Commodore 264 series (C16, C116, Plus/4) for TRX64U MultiCore on the C64 Ult
 
 Each core is a large core: its own bitstream, its own `.cor`, its own app. State in the registry: maintained.
 
-The 264 series with its TED, drive A as a 1541 and the datasette port. The picture goes to HDMI and to the A/V port.
+The 264 series with its TED, drive A as a 1541, 1571 or 1581 and the datasette port. The picture goes to HDMI and to the A/V port.
 
 ## ROMs
 
