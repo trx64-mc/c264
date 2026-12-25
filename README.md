@@ -4,7 +4,7 @@ The Commodore 264 series (C16, C116, Plus/4) for TRX64U MultiCore on the C64 Ult
 
 | Core | Folder | Version |
 |---|---|---|
-| Commodore 264 (C16, Plus/4) | `cores/c264/` | 0.4.0 |
+| Commodore 264 (C16, Plus/4) | `cores/c264/` | 0.5.0 |
 
 Each core is a large core: its own bitstream, its own `.cor`, its own app. State in the registry: maintained.
 
