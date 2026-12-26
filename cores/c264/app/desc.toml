@@ -153,12 +153,14 @@ apply = "c264.set_sid"
 key = "SID address"
 group = "audio"
 values = ["$FD40 and $FE80", "$FD40", "$FE80", "$D400, $FD40, $FE80"]
-reg_bind = { reg = "c264_sid.addr", mask = 0x03 }
+apply = "c264.set_sidaddr"
+show_state = "c264.sid_one"
+
 [[core_setting]]
-key = "Second SID address"
+key = "Stereo addresses"
 group = "audio"
-values = ["$FE80", "$D420"]
-apply = "c264.set_sid2nd"
+values = ["$FD40 and $FE80", "$FD40 and $D420", "$D400/$FD40 and $FE80", "$D400/$FD40 and $D420"]
+apply = "c264.set_sidtwo"
 show_state = "c264.sid_two"
 
 [[core_setting]]
@@ -173,6 +175,7 @@ group = "audio"
 values = ["Off", "On"]
 reg_bind = { reg = "c264_sid.digi", mask = 0x01 }
 lock_state = "c264.sid_nodac"
+
 [[core_setting]]
 key = "Socket volume"
 group = "audio"

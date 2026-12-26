@@ -244,7 +244,7 @@ static bool supply(int s, const SidSupply &u)
 
 static const char *const store_key = "Pad SID sockets";           // the settings keep only extras named "Pad ", of at most 23 characters
 
-void sid_sockets_start(void)
+void sid_sockets_start(bool keep)
 {
     if (g_done || !g_api || !g_api->board || !g_api->sys) {
         return;
@@ -276,7 +276,7 @@ void sid_sockets_start(void)
     logf2("[sid] socket 1 = %d, socket 2 = %d", t[0], t[1]);
     int old[2] = { 0, 0 };
     char v[24] = "";
-    if (g_api->settings && g_api->settings->extra_get(store_key, v, sizeof(v))) {
+    if (keep && g_api->settings && g_api->settings->extra_get(store_key, v, sizeof(v))) {
         char *e = 0;
         old[0] = (int)strtol(v, &e, 10);
         old[1] = e && *e == ' ' ? (int)strtol(e + 1, 0, 10) : 0;
@@ -285,7 +285,7 @@ void sid_sockets_start(void)
         g_type[s] = t[s];
         g_new[s] = t[s] == SIDT_6581 && old[s] != SIDT_6581;
     }
-    g_store = old[0] != t[0] || old[1] != t[1];
+    g_store = keep && (old[0] != t[0] || old[1] != t[1]);
 }
 
 unsigned sid_sockets_use(unsigned want, int vol, bool stereo, bool split)

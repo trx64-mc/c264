@@ -196,14 +196,14 @@ struct Io264 : CbmIo {
 };
 struct App {
     Io264 io; PxRec px; CoreCtx c; Settings *st; Video *vid; BoundedUi ui;
-    App(FakeFs &fs, Board &b)
+    App(FakeFs &fs, Board &b, int mode = SS_NORMAL, FlashLayer *host = 0)
     {
         memset(&c, 0, sizeof(c));
         c.desc = &c264_desc; c.io = &io; c.fs = &fs;
         fs.put("/usb0/roms/c16/kernal.bin", Bytes(16384, 1));
         fs.put("/usb0/roms/c16/basic.bin", Bytes(16384, 2));
-        st = new Settings(c264_desc.settings, c264_desc.nsettings, c264_desc.store, &fs, "/sd/cores/c264.cfg", 0);
-        st->load();
+        st = new Settings(c264_desc.settings, c264_desc.nsettings, c264_desc.store, &fs, "/sd/cores/c264.cfg", host);
+        settings_start(st, mode);
         c.settings = st;
         vid = new Video(c264_desc.video, &px, &io);
         c.video = vid;
@@ -243,7 +243,7 @@ int main()
             Board b; b.chip[0].kind = k1; b.chip[1].kind = k2;
             for (int s = 0; s < 2; s++) if (b.chip[s].kind > SIDT_8580) b.chip[s].osc_as = s ? SIDT_6581 : SIDT_8580;
             lib_new(&b, 0);
-            sid_sockets_start();
+            sid_sockets_start(true);
             if (sid_sockets_type(0) != k1 || sid_sockets_type(1) != k2) { printf("FAIL chips %d %d named %d %d\n", k1, k2, sid_sockets_type(0), sid_sockets_type(1)); g_fails++; }
             CHECK(b.reg[2] == 0 && b.lock == 0 && b.reg[1] == 0 && b.volt(0) == 0 && b.volt(1) == 0);
             for (unsigned want : { 1u, 3u, 2u, 0u, 3u, 1u }) {
@@ -258,18 +258,18 @@ int main()
         }
     }
     {   // the nibbles: 6581 12 V, shunt, 470 pF; 8580 9 V, no shunt, 22 nF; another chip 9 V, no shunt, 470 pF
-        Board b; b.chip[0].kind = SIDT_6581; b.chip[1].kind = SIDT_8580; lib_new(&b, 0); sid_sockets_start(); sid_sockets_use(3, SID_VOL_0DB, true, false);
+        Board b; b.chip[0].kind = SIDT_6581; b.chip[1].kind = SIDT_8580; lib_new(&b, 0); sid_sockets_start(true); sid_sockets_use(3, SID_VOL_0DB, true, false);
         CHECK_EQ(b.pins, 0x2F);
         CHECK(b.reg[9] == 0x7A && b.reg[8] == 0x28 && b.reg[11] == 0x28 && b.reg[10] == 0x7A);         // socket 1 louder on the left, socket 2 on the right
         sid_sockets_use(1, SID_VOL_0DB, true, false);
         CHECK(b.reg[9] == 0x80 && b.reg[8] == 0x80);                                                  // one chip alone: both sides
-        Board k; k.chip[0].kind = SIDT_KICK_PICO; lib_new(&k, 0); sid_sockets_start(); sid_sockets_use(1, 0, false, false);
+        Board k; k.chip[0].kind = SIDT_KICK_PICO; lib_new(&k, 0); sid_sockets_start(true); sid_sockets_use(1, 0, false, false);
         CHECK_EQ(k.pins & 15, 0x0A);
         CHECK(k.reg[8] == 0 && k.reg[9] == 0);
         CHECK(sid_sockets_dual(0) && !sid_sockets_dual(1));
     }
     {   // the Dukestah adapter: named, 9 V, and the FPGASID has its registers back
-        Board b; b.chip[0].kind = SIDT_FPGASID; b.adapter = true; lib_new(&b, 0); sid_sockets_start();
+        Board b; b.chip[0].kind = SIDT_FPGASID; b.adapter = true; lib_new(&b, 0); sid_sockets_start(true);
         CHECK(sid_sockets_type(0) == SIDT_DUKESTAH && sid_sockets_type(1) == SIDT_DUKESTAH);
         CHECK(b.chip[0].r[28] == 0x31 && b.chip[0].r[30] == 0x81 && b.chip[0].b2[28] == 0x27);
         CHECK_EQ(sid_sockets_use(3, SID_VOL_0DB, true, false), 3);
@@ -279,14 +279,14 @@ int main()
 
     // ---- S6 the detection breaks off: at every one of its sequences, with each chip beside a 6581
     for (int k : { SIDT_6581, SIDT_8580, SIDT_KICK_PICO, SIDT_NONE }) {
-        Board probe; probe.chip[0].kind = SIDT_6581; probe.chip[1].kind = k; lib_new(&probe, 0); sid_sockets_start();
+        Board probe; probe.chip[0].kind = SIDT_6581; probe.chip[1].kind = k; lib_new(&probe, 0); sid_sockets_start(true);
         CHECK(probe.seqs > 100);
         for (int n = 0; n < probe.seqs; n++) {
             Board b; b.chip[0].kind = SIDT_6581; b.chip[1].kind = k; b.stuck_at = n; lib_new(&b, 0);
-            sid_sockets_start();
+            sid_sockets_start(true);
             const bool off = !sid_sockets_type(0) && !sid_sockets_type(1) && !sid_sockets_use(3, SID_VOL_0DB, true, false) && !b.volt(0) && !b.volt(1) && !b.lock && !b.reg[1] && !b.reg[2];
             if (!off) { printf("FAIL sequence %d stuck, chip %d: not everything is off\n", n, k); g_fails++; break; }
-            sid_sockets_start();                                                                       // no second try in this start
+            sid_sockets_start(true);                                                                       // no second try in this start
             CHECK_EQ(b.seqs, n + 1);
             bad += b.bad;
         }
@@ -294,7 +294,7 @@ int main()
         for (int v : { 0, 1, 2, 0xFF, (int)'S', (int)'N', (int)'L' }) {
             for (int n = 0; n < probe.nread; n++) {
                 Board b; b.chip[0].kind = SIDT_6581; b.chip[1].kind = k; b.bad_read = n; b.bad_val = (uint8_t)v; lib_new(&b, 0);
-                sid_sockets_start();
+                sid_sockets_start(true);
                 sid_sockets_use(3, SID_VOL_0DB, true, false);
                 if (k != SIDT_6581 && sid_sockets_type(1) == SIDT_6581) { printf("FAIL chip %d taken for a 6581 (read %d = %d)\n", k, n, v); g_fails++; }
                 bad += b.bad;
@@ -305,7 +305,7 @@ int main()
     for (int k : { SIDT_KICK_PICO, SIDT_KICK, SIDT_ARMSID, SIDT_SWINSID, SIDT_PDSID }) {
         for (int deaf = 0; deaf < 40; deaf++) {
             Board b; b.chip[1].kind = k; b.chip[1].osc_as = SIDT_6581; b.chip[1].deaf = deaf; lib_new(&b, 0);
-            sid_sockets_start();
+            sid_sockets_start(true);
             sid_sockets_use(2, SID_VOL_0DB, false, false);
             CHECK(sid_sockets_type(1) == k);
             CHECK_EQ(b.volt(1), 9);
@@ -317,7 +317,7 @@ int main()
     for (int from = 0; from < 2; from++) {
         for (int n = 1; n < 8; n++) {
             Board b; b.chip[0].kind = SIDT_6581; b.chip[1].kind = SIDT_8580; b.refuse_from = from; b.refuse_n = n; lib_new(&b, 0);
-            sid_sockets_start();
+            sid_sockets_start(true);
             CHECK_EQ(b.seqs != 0, n < 3);
             CHECK_EQ(sid_sockets_use(3, SID_VOL_0DB, true, false), n < 3 ? 3u : 0u);
             bad += b.bad;
@@ -326,7 +326,7 @@ int main()
     for (int from = 0; from < 24; from++) {
         for (int n = 1; n < 12; n++) {
             Board b; b.chip[0].kind = SIDT_6581; b.chip[1].kind = SIDT_8580; lib_new(&b, 0);
-            sid_sockets_start();
+            sid_sockets_start(true);
             b.refuse_from = b.calls + from; b.refuse_n = n;
             const unsigned seqw[] = { 1, 2, 3, 0, 2, 1, 0, 3, 1 };
             for (unsigned w : seqw) CHECK_EQ(sid_sockets_use(w, SID_VOL_0DB, w == 3, false) & ~w, 0);
@@ -342,14 +342,14 @@ int main()
     for (int n = 0; n < 14; n++) {
         for (int k : { SIDT_8580, SIDT_KICK_PICO, SIDT_NONE }) {
             Board b; b.chip[0].kind = k; b.chip[1].kind = SIDT_6581; b.nack_at = n; b.nack_rule = true; lib_new(&b, 0);
-            sid_sockets_start();
+            sid_sockets_start(true);
             for (unsigned w : { 2u, 1u, 3u, 0u, 3u, 1u }) sid_sockets_use(w, SID_VOL_0DB, w == 3, false);
             bad += b.bad;
         }
     }
     {   // S6 beside a running machine nothing is looked at and nothing is supplied
         Board b; b.chip[0].kind = SIDT_6581; CoreCtx c; memset(&c, 0, sizeof(c)); c.started = true; lib_new(&b, &c);
-        sid_sockets_start();
+        sid_sockets_start(true);
         CHECK(b.seqs == 0 && sid_sockets_use(3, SID_VOL_0DB, true, false) == 0 && b.volt(0) == 0);
     }
 
@@ -402,6 +402,43 @@ int main()
         CHECK(a.val("SID card") == 3 && b.volt(0) == 12 && !a.asked());
         bad += b.bad;
     }
+    // ---- S6, S7 a start that did not read the stored settings (the boot menu's fallback start, RESTORE held) keeps nothing about the chips: the next normal start still asks
+    for (int mode : { (int)SS_FALLBACK, (int)SS_RESTORE }) {
+        for (const char *known : { "Pad SID sockets=2 0\n", "Pad SID sockets=0 0\n", "" }) {
+            for (int act = 0; act < 4; act++) {              // in that start: nothing, another row, a save on purpose, the socket chosen
+                FakeFs fs; const std::string text = cfg(std::string("SID card=Socket 1\n") + known); fs.put_text(CFG, text);
+                {
+                    Board b; b.chip[0].kind = SIDT_6581;
+                    App a(fs, b, mode);
+                    CHECK(a.boot());
+                    CHECK(a.val("SID card") == 0 && b.volt(0) == 0 && b.reg[1] == 0 && !a.asked());
+                    CHECK_STR(sid_sockets_type_name(sid_sockets_type(0)), "6581");
+                    CHECK(!g_store && fs.text(CFG) == text);
+                    if (act == 1) a.row("SID clock", 1);
+                    if (act == 2) CHECK(a.st->save());
+                    if (act == 3) { a.row("SID card", 3); CHECK(b.volt(0) == 12); CHECK(a.st->save()); }
+                    CHECK(act == 3 || b.volt(0) == 0);
+                    bad += b.bad;
+                }
+                Board b; b.chip[0].kind = SIDT_6581;
+                App a(fs, b);
+                CHECK(a.boot());
+                CHECK(a.val("SID card") == 0 && b.volt(0) == 0);
+                CHECK(a.asked() || (mode == SS_RESTORE && act == 2));         // that save wrote the defaults: the card is off in the file
+                a.row("SID card", 3);
+                CHECK_EQ(b.volt(0), 12);
+                bad += b.bad;
+            }
+        }
+        // the host's own default names the socket: Off for this start, asked, and nothing is written (safe mode reads the host's settings neither)
+        struct Host : FlashLayer { bool get(const char *, const char *key, char *v, int n) { if (strcmp(key, "SID card")) return false; snprintf(v, n, "Socket 1"); return true; } } host;
+        FakeFs fs; const std::string text = cfg("SID clock=C64\nPad SID sockets=1 0\n"); fs.put_text(CFG, text);
+        Board b; b.chip[0].kind = SIDT_6581;
+        App a(fs, b, mode, &host);
+        CHECK(a.boot());
+        CHECK(a.val("SID card") == 0 && b.volt(0) == 0 && a.asked() == (mode == SS_FALLBACK) && fs.text(CFG) == text);
+        bad += b.bad;
+    }
     {   // a 6581 that is new while the card is off: the person's first choice counts, it is not asked twice
         FakeFs fs; Board b; b.chip[0].kind = SIDT_6581;
         App a(fs, b);
@@ -439,7 +476,7 @@ int main()
     {
         uint32_t x = 1;
         auto rnd = [&x](int n) { x = x * 1103515245u + 12345u; return (int)((x >> 16) % (uint32_t)n); };
-        const char *const keys[] = { "SID card", "Second SID address", "Socket volume", "SID address", "SID clock", "DigiBlaster", "System Mode" };
+        const char *const keys[] = { "SID card", "Stereo addresses", "Socket volume", "SID address", "SID clock", "DigiBlaster", "System Mode" };
         for (int k1 : { SIDT_NONE, SIDT_6581, SIDT_8580, SIDT_FPGASID, SIDT_KICK_PICO }) {
             for (int k2 : { SIDT_NONE, SIDT_6581, SIDT_8580 }) {
                 FakeFs fs; Board b; b.chip[0].kind = k1; b.chip[1].kind = k2;
@@ -467,6 +504,10 @@ int main()
                     CHECK(card >= 3 || (route == 0 && b.reg[1] == 0));
                     CHECK(card >= 3 ? a.io.regs[0xB4] == 0 : a.io.regs[0xB4] == card);                 // never the emulated SID beside a chip
                     CHECK(!(route & 3) || (b.reg[1] & route & 3));
+                    CHECK((ops_state(&a.c, "c264.sid_two") != 0) == ((route & 4) != 0) && (ops_state(&a.c, "c264.sid_one") != 0) == !(route & 4));
+                    const int two = a.val("Stereo addresses");                                          // the row on the screen is what the decoder has
+                    CHECK_EQ(a.io.regs[0xB5], route & 4 ? (two & 2 ? 3 : 1) : a.val("SID address"));
+                    CHECK(!(route & 4) || ((route & 16) != 0) == ((two & 1) != 0));
                     CHECK(!(route & 4) || (route & 8 ? (b.reg[2] & 2) && b.reg[1] == 1 : b.reg[1] == 3));
                 }
                 b.refuse_from = -1;
@@ -483,11 +524,14 @@ int main()
         a.row("SID card", 5);
         CHECK_STR(a.plays(), "Both SIDs of the SIDKick Pico");
         CHECK(a.io.regs[0xB8] == 13 && b.reg[2] == 2);
-        a.row("Second SID address", 1);
-        CHECK_EQ(a.io.regs[0xB8], 29);
+        CHECK(ops_state(&a.c, "c264.sid_two") && !ops_state(&a.c, "c264.sid_one") && a.io.regs[0xB5] == 1);     // SID address says "$FD40 and $FE80": not shown, not used
+        a.row("Stereo addresses", 1);
+        CHECK(a.io.regs[0xB8] == 29 && a.io.regs[0xB5] == 1);
+        a.row("Stereo addresses", 2);
+        CHECK(a.io.regs[0xB8] == 13 && a.io.regs[0xB5] == 3);
         a.row("SID card", 4);
         CHECK_STR(a.plays(), "Nothing: no SID in socket 2");
-        CHECK(ops_state(&a.c, "c264.sid_nodac") && ops_state(&a.c, "c264.sid_sock") && !ops_state(&a.c, "c264.sid_two"));
+        CHECK(ops_state(&a.c, "c264.sid_nodac") && ops_state(&a.c, "c264.sid_sock") && !ops_state(&a.c, "c264.sid_two") && ops_state(&a.c, "c264.sid_one") && a.io.regs[0xB5] == 0);
         a.row("SID card", 0);
         b.refuse_from = b.calls; b.refuse_n = 3;
         a.row("SID card", 3);
@@ -497,7 +541,7 @@ int main()
         CHECK_STR(a.plays(), "SIDKick Pico in socket 1");
         CHECK_STR(t_rec.states[0].get(0), "SIDKick Pico");
         CHECK_STR(t_rec.states[1].get(0), "None");
-        Board e; e.stuck_at = 0; lib_new(&e, 0); sid_sockets_start();
+        Board e; e.stuck_at = 0; lib_new(&e, 0); sid_sockets_start(true);
         CHECK_STR(t_rec.states[0].get(0), "Not detected");
         bad += b.bad;
     }

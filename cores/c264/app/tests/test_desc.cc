@@ -405,7 +405,7 @@ int main(int, char **argv)
                 if (!strcmp(forbidden[f], "Tape") && desc_has_capability(*p, "tape")) continue;   // a Spectrum or a CPC has a tape (T91, T92); the C64's datasette is not theirs
                 if (!strcmp(forbidden[f], "Drive A") && desc_has_capability(*p, "drive_a")) continue;   // the cores with the capability carry the cbm1541 library's drive A (T104.1 D15)
                 if (!strcmp(forbidden[f], "LED") && !strcmp(e.label, "LED Load Indicator")) continue;   // T159: the case LED 1 load indicator, the one LED item a core may carry
-                if (!strcmp(forbidden[f], "SID") && e.kind == EK_SETTING && (!strncmp(e.label, "SID ", 4) || !strcmp(e.label, "Second SID address"))) continue;   // T369: the rows of the 264's SID card
+                if (!strcmp(forbidden[f], "SID") && e.kind == EK_SETTING && !strncmp(e.label, "SID ", 4)) continue;   // T369: the rows of the 264's SID card
                 if (!strcmp(forbidden[f], "Power") && (e.kind == EK_POWER_CYCLE || e.kind == EK_POWER_OFF)) continue;   // T305 D1: the two power rows of F8 System, every core's
                 if (strstr(e.label, forbidden[f])) { printf("forbidden word %s in %s\n", forbidden[f], e.label); CHECK(false); }
             }
@@ -431,7 +431,7 @@ int main(int, char **argv)
             }
             if (!strcmp(forbidden[f], "SID")) {     // T369: the rows of the SID card are the one place the word may stand
                 std::string dump = buf;
-                for (const char *row : { "setting SID card ", "setting SID address ", "setting Second SID address ", "setting SID clock " }) {
+                for (const char *row : { "setting SID card ", "setting SID address ", "setting SID clock " }) {
                     for (size_t k; (k = dump.find(row)) != std::string::npos;) dump.erase(k, strlen(row));
                 }
                 if (dump.find("SID") != std::string::npos) { printf("forbidden word SID in the dump of %s\n", (*p)->cor_name); CHECK(false); }

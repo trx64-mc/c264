@@ -32,7 +32,7 @@ struct C264State {
     uint8_t ntsc;                                       // the setting System Mode (1 = NTSC)
     uint8_t have_k, have_nk;                            // supplied: the PAL / the NTSC KERNAL
     uint8_t kernal_applied;
-    uint8_t sid_card, sid_2nd, sid_vol, sid_route;      // the settings of the SID card; what SID_SOCK holds
+    uint8_t sid_card, sid_addr, sid_two, sid_vol, sid_route;      // the settings of the SID card; what SID_SOCK holds
     uint8_t kernal[C264_ROM_BYTES], nkernal[C264_ROM_BYTES];
 };
 
@@ -83,16 +83,20 @@ static const RegBind b_dset = { C264_TAPE_PIN, 0, 0x13, dset_bytes };
 // 4 socket 2, 5 both: the second SID is socket 2's chip, or the second half of a dual chip in socket 1.
 #define KEY_SID "SID card"
 static const char *const sid_names[]     = { "Off", "6581", "8580", "Socket 1", "Socket 2", "Sockets 1 and 2 (stereo)" };
-static const char *const sid2nd_names[]  = { "$FE80", "$D420" };
+// Two SIDs: b0 the second at $D420, b1 the first at $D400 as well
+static const char *const sidtwo_names[]  = { "$FD40 and $FE80", "$FD40 and $D420", "$D400/$FD40 and $FE80", "$D400/$FD40 and $D420" };
 static int sid_apply(CoreCtx *c)
 {
     C264State *st = c264_state(c);
-    sid_sockets_start();
+    const bool stored = c->settings && !c->settings->fallback() && !c->settings->safe();
+    sid_sockets_start(stored);
     unsigned want = st->sid_card == 3 ? 1u : st->sid_card == 4 ? 2u : st->sid_card == 5 ? 3u : 0u;
     if (sid_sockets_new_6581(want)) {               // trx64u's rule: a 6581 that was not there before stays without its 12 V until the person has chosen it
         int ix = c->settings ? c->settings->find(KEY_SID) : -1;
-        if (ix >= 0) {
+        if (ix >= 0 && stored) {
             c->settings->set(ix, 0);
+        } else if (ix >= 0) {
+            c->settings->override_value(ix, 0);     // a fallback start writes nothing
         }
         st->sid_card = 0;
         want = 0;
@@ -105,19 +109,23 @@ static int sid_apply(CoreCtx *c)
     unsigned on = sid_sockets_use(want, st->sid_vol, st->sid_card == 5, dual);
     uint8_t route = (on & 1) ? 1 : (on & 2) ? 2 : 0;
     if (st->sid_card == 5 && (on & 1) && (dual || (on & 2))) {
-        route = (uint8_t)(1 | 4 | (dual ? 8 : 0) | (st->sid_2nd ? 16 : 0));
+        route = (uint8_t)(1 | 4 | (dual ? 8 : 0) | ((st->sid_two & 1) ? 16 : 0));
     }
+    c->io->wr(C264_SID_ADDR, (route & 4) ? ((st->sid_two & 2) ? 3 : 1) : st->sid_addr);
     c->io->wr(C264_SID_SOCK, route);
     st->sid_route = route;
     return OPE_OK;
 }
 static int op_set_sid(CoreCtx *c, const OpArgs &a, OpOut &) { c264_state(c)->sid_card = (uint8_t)a.i(0); return sid_apply(c); }
-static int op_set_sid2nd(CoreCtx *c, const OpArgs &a, OpOut &) { c264_state(c)->sid_2nd = (uint8_t)a.i(0); return sid_apply(c); }
+static int op_set_sidaddr(CoreCtx *c, const OpArgs &a, OpOut &) { c264_state(c)->sid_addr = (uint8_t)a.i(0); return sid_apply(c); }
+static int op_set_sidtwo(CoreCtx *c, const OpArgs &a, OpOut &) { c264_state(c)->sid_two = (uint8_t)a.i(0); return sid_apply(c); }
 static int op_set_sidvol(CoreCtx *c, const OpArgs &a, OpOut &) { c264_state(c)->sid_vol = (uint8_t)a.i(0); return sid_apply(c); }
 static const ArgSpec sid_arg[] = { ARG_INT("value", 0, 5) };
-static const ArgSpec sid2nd_arg[] = { ARG_INT("value", 0, 1) };
+static const ArgSpec sidaddr_arg[] = { ARG_INT("value", 0, 3) };
 static const ArgSpec sidvol_arg[] = { ARG_INT("value", 0, SID_VOL_N - 1) };
-static const char *sid_two(CoreCtx *c) { return c264_state(c)->sid_card == 5 ? "yes" : 0; }
+// One address row at a time, the one that counts: SID address, or Stereo addresses while two SIDs play
+static const char *sid_one(CoreCtx *c) { return (c264_state(c)->sid_route & 4) ? 0 : "yes"; }
+static const char *sid_two(CoreCtx *c) { return (c264_state(c)->sid_route & 4) ? "yes" : 0; }
 static const char *sid_sock(CoreCtx *c) { return c264_state(c)->sid_card >= 3 ? "yes" : 0; }
 static const char *sid_nodac(CoreCtx *c) { return c264_state(c)->sid_card >= 3 ? "Not with a SID in a socket" : 0; }
 static const char *sid_plays(CoreCtx *c)
@@ -146,7 +154,6 @@ static const char *sid_plays(CoreCtx *c)
 static const char *const sidadr_names[]  = { "$FD40 and $FE80", "$FD40", "$FE80", "$D400, $FD40, $FE80" };
 static const char *const sidclk_names[]  = { "Plus/4", "C64" };
 static const char *const digi_names[]    = { "Off", "On" };
-static const RegBind b_sidadr  = { C264_SID_ADDR, 0, 3, 0 };
 static const RegBind b_sidclk  = { C264_SID_CLOCK, 0, 1, 0 };
 static const RegBind b_digi    = { C264_SID_DIGI, 0, 1, 0 };
 static const Setting settings[11 + CBM1541_NSETTINGS + CBM_MODEL_NSETTINGS] = {
@@ -156,8 +163,8 @@ static const Setting settings[11 + CBM1541_NSETTINGS + CBM_MODEL_NSETTINGS] = {
     { KEY_JOY, joy_names, 2, 0, WHEN_RESET, 0, &b_joy, 0, "input", 0, 0, "Joystick ports" },
     { "Datasette port", dset_names, 2, 0, WHEN_LIVE, 0, &b_dset },
     { KEY_SID, sid_names, 6, 0, WHEN_LIVE, "c264.set_sid", 0, 0, "audio" },
-    { "SID address", sidadr_names, 4, 0, WHEN_LIVE, 0, &b_sidadr, 0, "audio" },
-    { "Second SID address", sid2nd_names, 2, 0, WHEN_LIVE, "c264.set_sid2nd", 0, 0, "audio", 0, "c264.sid_two" },
+    { "SID address", sidadr_names, 4, 0, WHEN_LIVE, "c264.set_sidaddr", 0, 0, "audio", 0, "c264.sid_one" },
+    { "Stereo addresses", sidtwo_names, 4, 0, WHEN_LIVE, "c264.set_sidtwo", 0, 0, "audio", 0, "c264.sid_two" },
     { "SID clock", sidclk_names, 2, 0, WHEN_LIVE, 0, &b_sidclk, 0, "audio" },
     { "DigiBlaster", digi_names, 2, 0, WHEN_LIVE, 0, &b_digi, 0, "audio", 0, 0, 0, "c264.sid_nodac" },
     { "Socket volume", sid_vol_names, SID_VOL_N, SID_VOL_0DB, WHEN_LIVE, "c264.set_sidvol", 0, 0, "audio", 0, "c264.sid_sock" },
@@ -466,8 +473,10 @@ static void c264_register(OpRegistry &r)
     r.add_op("c264.service", 0, 0, op_service);
     r.add_op("c264.type_script", text_arg, 1, op_type);
     r.add_op("c264.set_sid", sid_arg, 1, op_set_sid);
-    r.add_op("c264.set_sid2nd", sid2nd_arg, 1, op_set_sid2nd);
+    r.add_op("c264.set_sidaddr", sidaddr_arg, 1, op_set_sidaddr);
+    r.add_op("c264.set_sidtwo", sidaddr_arg, 1, op_set_sidtwo);
     r.add_op("c264.set_sidvol", sidvol_arg, 1, op_set_sidvol);
+    r.add_state("c264.sid_one", sid_one);
     r.add_state("c264.sid_two", sid_two);
     r.add_state("c264.sid_sock", sid_sock);
     r.add_state("c264.sid_nodac", sid_nodac);
