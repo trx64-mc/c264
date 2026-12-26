@@ -429,9 +429,9 @@ int main(int, char **argv)
                 if (dump.find("LED") != std::string::npos) { printf("forbidden word LED in the dump of %s\n", (*p)->cor_name); CHECK(false); }
                 continue;
             }
-            if (!strcmp(forbidden[f], "SID")) {     // T369: the three rows of the SID card are the one place the word may stand
+            if (!strcmp(forbidden[f], "SID")) {     // T369: the rows of the SID card are the one place the word may stand
                 std::string dump = buf;
-                for (const char *row : { "setting SID card ", "setting SID address ", "setting SID clock " }) {
+                for (const char *row : { "setting SID card ", "setting SID address ", "setting Second SID address ", "setting SID clock " }) {
                     for (size_t k; (k = dump.find(row)) != std::string::npos;) dump.erase(k, strlen(row));
                 }
                 if (dump.find("SID") != std::string::npos) { printf("forbidden word SID in the dump of %s\n", (*p)->cor_name); CHECK(false); }

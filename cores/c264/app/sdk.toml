@@ -30,7 +30,7 @@ needs = ["cbm1541", "cbmrun", "sid_sockets"]
 # c264_mounts the media engine's mounts of the drive and the cartridge image, c264_joyswap its own joystick key), ui = 9 service -> UI (c264_ledcores the LED setting of the core's record,
 # c264_desc the walk of its descriptor and its menu golden, c264_hotkeys its default hotkey map, c264_keywalk every key of its menu), api = 10 service -> API: its operations through the service call
 # the REST and RPC transports make (svc_call; c264_memops) and the reach of its declaration over the UI service (c264_uicover). T239.5 D13: these are the 264's cases of the shared tests (TEST_APP_C264).
-tests = { unit = ["c264"], service = ["c264_descgen", "c264_romreq", "c264_mounts", "c264_joyswap"], ui = ["c264_ledcores", "c264_desc", "c264_hotkeys", "c264_keywalk"], api = ["c264_memops", "c264_uicover"] }
+tests = { unit = ["c264", "c264_sidsock"], service = ["c264_descgen", "c264_romreq", "c264_mounts", "c264_joyswap"], ui = ["c264_ledcores", "c264_desc", "c264_hotkeys", "c264_keywalk"], api = ["c264_memops", "c264_uicover"] }
 
 # The SID chips in the board's sockets: detection, supply, level (cores/common/sid_sockets is its gateware). For any core; menu.toml shows its states in F5 Audio.
 [[library]]
