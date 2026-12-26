@@ -37,10 +37,12 @@ area F5 C264
     setting Disk swap delay = 100 ms | 200 ms | 300 ms | 400 ms | 500 ms | 600 ms | 700 ms | 800 ms | 900 ms | 1000 ms (default 100 ms, live)
     setting LED Load Indicator = On | Off (default On, live)
   tab 2 Audio
-    setting SID card = Off | 6581 | 8580 (default Off, live)
-    setting SID address = $FD40 and $FE80 | $FD40 | $FE80 | $D400, $FD40, $FE80 (default $FD40 and $FE80, live)
+    setting SID card = Off | 6581 | 8580 | Socket 1 | Socket 2 | Sockets 1 and 2 (stereo) (default Off, live)
+    setting SID address = $FD40 and $FE80 | $FD40 | $FE80 | $D400, $FD40, $FE80 (default $FD40 and $FE80, live) [listed while c264.sid_one]
+    setting Stereo addresses = $FD40 and $FE80 | $FD40 and $D420 | $D400/$FD40 and $FE80 | $D400/$FD40 and $D420 (default $FD40 and $FE80, live) [listed while c264.sid_two]
     setting SID clock = Plus/4 | C64 (default Plus/4, live)
     setting DigiBlaster = Off | On (default Off, live)
+    setting Socket volume = Off | -42 dB | -36 dB | -30 dB | -27 dB | -24 dB | -18 dB | -17 dB | -16 dB | -15 dB | -14 dB | -13 dB | -12 dB | -11 dB | -10 dB | -9 dB | -8 dB | -7 dB | -6 dB | -5 dB | -4 dB | -3 dB | -2 dB | -1 dB | 0 dB | +1 dB | +2 dB | +3 dB | +4 dB | +5 dB | +6 dB (default 0 dB, live) [listed while c264.sid_sock]
   tab 3 Input
     setting Joystick ports = Normal | Swapped (default Normal, at next reset)
 area F8 System (shifted)
