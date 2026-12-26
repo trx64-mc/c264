@@ -10,6 +10,7 @@ This repository is GPL-3.0-or-later ([LICENSE](LICENSE)) as a whole. Files from 
 - [vendor/gideon/VENDOR.md](vendor/gideon/VENDOR.md)
 - [vendor/icepi/LICENSE](vendor/icepi/LICENSE)
 - [vendor/icepi/ORIGIN.md](vendor/icepi/ORIGIN.md)
+- [vendor/icepi/c64_redip_sid/reDIP-SID/LICENSE](vendor/icepi/c64_redip_sid/reDIP-SID/LICENSE) (CERN-OHL-S v2)
 - [vendor/icepi/hdmi/LICENSE-APACHE](vendor/icepi/hdmi/LICENSE-APACHE)
 - [vendor/icepi/hdmi/LICENSE-MIT](vendor/icepi/hdmi/LICENSE-MIT)
 

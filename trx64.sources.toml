@@ -759,6 +759,127 @@ sha256 = "6c024a6e428016779020d9fdc64562595cd0ed507f43c5db7aa1934f89eea93d"
 mode = "100644"
 
 [[source]]
+id = "sound-chips/sound-redip-sid"
+release = "kit-0.1.0"
+repository = "trx64-mc/sdk-foundation"
+commit = "082106aa073d8b38099ebea94d0d2959673d7310"
+archive_sha256 = "26c3f783da602fef5f16856bac67f8845cb503f728f284d5d81d8024e1f21096"
+
+[[source.file]]
+from = "blocks/sound-chips/sound-redip-sid/muladd.sv"
+to = "vendor/icepi/c64_redip_sid/muladd.sv"
+sha256 = "5880e4b1e5c529dde4bdddd8b23251928d4449b1804a844565deae63da7857a5"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/sound-chips/sound-redip-sid/reDIP-SID/gateware/sid_control.sv"
+to = "vendor/icepi/c64_redip_sid/reDIP-SID/gateware/sid_control.sv"
+sha256 = "be963e2739c042295207632d59b1ac3632d1bfa83941a961c50f6e8dceaeee36"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/sound-chips/sound-redip-sid/reDIP-SID/gateware/sid_core.sv"
+to = "vendor/icepi/c64_redip_sid/reDIP-SID/gateware/sid_core.sv"
+sha256 = "558907cb21ec0bd73683a515924e61de6a5379b2ceef913b112be5370a09af57"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/sound-chips/sound-redip-sid/reDIP-SID/gateware/sid_dac.sv"
+to = "vendor/icepi/c64_redip_sid/reDIP-SID/gateware/sid_dac.sv"
+sha256 = "abce28eeceeefec4789497a77956ac11f4a62f065cf7b9451979bcbdfd0d539f"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/sound-chips/sound-redip-sid/reDIP-SID/gateware/sid_envelope.sv"
+to = "vendor/icepi/c64_redip_sid/reDIP-SID/gateware/sid_envelope.sv"
+sha256 = "d1f3826a52f9a4f0d9d2d3d0822898a5cb0c7b143d8d8680cb0c9f01c6bd47dc"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/sound-chips/sound-redip-sid/reDIP-SID/gateware/sid_filter.sv"
+to = "vendor/icepi/c64_redip_sid/reDIP-SID/gateware/sid_filter.sv"
+sha256 = "53db8525e34c1b39502339bd8c8ffcfd6ef8c1556a6538cf48765eee94da2ce7"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/sound-chips/sound-redip-sid/reDIP-SID/gateware/sid_pkg.sv"
+to = "vendor/icepi/c64_redip_sid/reDIP-SID/gateware/sid_pkg.sv"
+sha256 = "9558d11486ad5ba5d4a35ff8b3001a00bd06bc9e5f4b5a038e051e8c0e3ec083"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/sound-chips/sound-redip-sid/reDIP-SID/gateware/sid_voice.sv"
+to = "vendor/icepi/c64_redip_sid/reDIP-SID/gateware/sid_voice.sv"
+sha256 = "90054d3f3250b0f61451ed65fac74566af931ad116a33a8575d56361321f0290"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/sound-chips/sound-redip-sid/reDIP-SID/gateware/sid_waveform.sv"
+to = "vendor/icepi/c64_redip_sid/reDIP-SID/gateware/sid_waveform.sv"
+sha256 = "a44b675ccc960c0c57c552701869c002618718d62a6a157e4be7e265ba432f39"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/sound-chips/sound-redip-sid/reDIP-SID/gateware/sid_waveform_PST.svh"
+to = "vendor/icepi/c64_redip_sid/reDIP-SID/gateware/sid_waveform_PST.svh"
+sha256 = "3415f0d2cf020c7b45dc90d55568ff8e90197121801514ae4a477e77c9df944e"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/sound-chips/sound-redip-sid/reDIP-SID/gateware/sid_waveform_PS__6581.mem"
+to = "vendor/icepi/c64_redip_sid/reDIP-SID/gateware/sid_waveform_PS__6581.mem"
+sha256 = "68715c889105881391fdd1cddb98f06d7b14594dc4f6f66040501a37a248a417"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/sound-chips/sound-redip-sid/reDIP-SID/gateware/sid_waveform_PS__6581_1.mem"
+to = "vendor/icepi/c64_redip_sid/reDIP-SID/gateware/sid_waveform_PS__6581_1.mem"
+sha256 = "5cf2f5af8fb438079a8cf96dbb01a12bc639e2f68dd62e40375076363151258f"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/sound-chips/sound-redip-sid/reDIP-SID/gateware/sid_waveform_PS__8580.mem"
+to = "vendor/icepi/c64_redip_sid/reDIP-SID/gateware/sid_waveform_PS__8580.mem"
+sha256 = "54fbdab8f178df642c7a79efa185b5e2c0b7bb772100c8c8a2755ce948030203"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/sound-chips/sound-redip-sid/reDIP-SID/gateware/sid_waveform_PS__8580_1.mem"
+to = "vendor/icepi/c64_redip_sid/reDIP-SID/gateware/sid_waveform_PS__8580_1.mem"
+sha256 = "a5687e612da6b11aeb27b82e31efcc7a4706f81e18a93475469eb9337c23adea"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/sound-chips/sound-redip-sid/reDIP-SID/gateware/sid_waveform_P_T_6581.mem"
+to = "vendor/icepi/c64_redip_sid/reDIP-SID/gateware/sid_waveform_P_T_6581.mem"
+sha256 = "d77beef3d61209ee3e60ae888c126c22cfa2ac71246c0b341d9a2f93827031cc"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/sound-chips/sound-redip-sid/reDIP-SID/gateware/sid_waveform_P_T_6581_1.mem"
+to = "vendor/icepi/c64_redip_sid/reDIP-SID/gateware/sid_waveform_P_T_6581_1.mem"
+sha256 = "81371e909434b511724267ee859e2c7bdb761662538c20d27019c83a91bdefda"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/sound-chips/sound-redip-sid/reDIP-SID/gateware/sid_waveform_P_T_8580.mem"
+to = "vendor/icepi/c64_redip_sid/reDIP-SID/gateware/sid_waveform_P_T_8580.mem"
+sha256 = "f7a5523aa40665d21bc08c358ab21485a1a0d9ee6ccfeda41086c9e60a5fa2e7"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/sound-chips/sound-redip-sid/reDIP-SID/gateware/sid_waveform_P_T_8580_1.mem"
+to = "vendor/icepi/c64_redip_sid/reDIP-SID/gateware/sid_waveform_P_T_8580_1.mem"
+sha256 = "83dd083a2464b9ec4ea8e109772ff990e4e72e63fc2ab3c072117b925ff71e28"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/sound-chips/sound-redip-sid/reDIP-SID/gateware/sid_waveform__ST.svh"
+to = "vendor/icepi/c64_redip_sid/reDIP-SID/gateware/sid_waveform__ST.svh"
+sha256 = "cfa6079970963f7bc2a8c9bc075a1bd1c839d9af0a2a23d4f3fab70111dd0ff5"
+mode = "100644"
+
+[[source]]
 id = "trx-services/dma-window"
 release = "kit-0.1.0"
 repository = "trx64-mc/sdk-foundation"
