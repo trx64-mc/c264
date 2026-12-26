@@ -34,7 +34,7 @@ To hear it, set **SID card** to 8580, leave the menu and run this program:
 40 for i=1 to 2000:next:poke s+4,16
 ```
 
-It plays a tone of 390 Hz (433 Hz with the C64's clock) for about two seconds. Programs that find the card by themselves or have a SID version are listed at
+It plays a tone of 390 Hz (433 Hz with the C64's clock) until the loop in line 40 ends. Programs that find the card by themselves or have a SID version are listed at
 [Plus/4 World](https://plus4world.powweb.com/effects/SID_Support).
 
 ## ROMs
