@@ -23,7 +23,7 @@ module sock_chip #(parameter TACC = 300) (
         8'hE0: kick = 8'h53; 8'hE1: kick = 8'h4B; 8'hE2: kick = 8'h10; 8'hE3: kick = 8'h09; 8'hE4: kick = 8'h03; 8'hE5: kick = 8'h0F; default: kick = 8'h00;
     endcase
     wire [7:0] osc3 = (kind == 2) ? acc_q[23:16] : acc[23:16];
-    wire [7:0] val = (a == 5'h1B) ? osc3 : (a == 5'h1D && kind == 3 && r[31] == 8'hFF) ? kick : r[{1'b0, a}];
+    wire [7:0] val = (a == 5'h1B) ? osc3 : (a == 5'h1D && kind == 3 && r[31] == 8'hFF) ? kick : r[{a5, a}];
     assign d_o = late ? val : 8'hxx;
     reg w = 1'b0; reg [4:0] wa; reg [7:0] wd; reg wa5; reg rd = 1'b0;
     always @(posedge phi2) begin
