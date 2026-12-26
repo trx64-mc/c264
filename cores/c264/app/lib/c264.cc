@@ -75,12 +75,25 @@ static const RegBind b_joy   = { C264_JOY_SWAP, 0, 1, 0 };
 static const char *const dset_names[] = { "Off (file only)", "External datasette" };
 static const uint8_t dset_bytes[2] = { 0x00, 0x13 };
 static const RegBind b_dset = { C264_TAPE_PIN, 0, 0x13, dset_bytes };
-static const Setting settings[5 + CBM1541_NSETTINGS + CBM_MODEL_NSETTINGS] = {
+// T369: the SID card (reDIP-SID in c264_sid.sv), off by default; the four rows act at once
+static const char *const sid_names[]     = { "Off", "6581", "8580" };
+static const char *const sidadr_names[]  = { "$FD40 and $FE80", "$FD40", "$FE80", "$D400, $FD40, $FE80" };
+static const char *const sidclk_names[]  = { "Plus/4", "C64" };
+static const char *const digi_names[]    = { "Off", "On" };
+static const RegBind b_sid     = { C264_SID_CHIP, 0, 3, 0 };
+static const RegBind b_sidadr  = { C264_SID_ADDR, 0, 3, 0 };
+static const RegBind b_sidclk  = { C264_SID_CLOCK, 0, 1, 0 };
+static const RegBind b_digi    = { C264_SID_DIGI, 0, 1, 0 };
+static const Setting settings[9 + CBM1541_NSETTINGS + CBM_MODEL_NSETTINGS] = {
     { KEY_MODEL, model_names, 2, 1, WHEN_RESET, 0, &b_model, 0, 0, 0, 0, "Model" },
     { KEY_RAM,   ram_names,   2, 1, WHEN_RESET, 0, &b_ram, 0, 0, 0, 0, "RAM" },
     { KEY_SYSMODE, sysmode_names, 2, 0, WHEN_RESET, "c264.set_sysmode", 0, 0, 0, 0, 0, 0 },
     { KEY_JOY, joy_names, 2, 0, WHEN_RESET, 0, &b_joy, 0, "input", 0, 0, "Joystick ports" },
     { "Datasette port", dset_names, 2, 0, WHEN_LIVE, 0, &b_dset },
+    { "SID card", sid_names, 3, 0, WHEN_LIVE, 0, &b_sid, 0, "audio" },
+    { "SID address", sidadr_names, 4, 0, WHEN_LIVE, 0, &b_sidadr, 0, "audio" },
+    { "SID clock", sidclk_names, 2, 0, WHEN_LIVE, 0, &b_sidclk, 0, "audio" },
+    { "DigiBlaster", digi_names, 2, 0, WHEN_LIVE, 0, &b_digi, 0, "audio" },
     CBM_MODEL_SETTING,
     CBM1541_SETTINGS,
 };
@@ -404,7 +417,7 @@ const CoreDesc c264_desc = {
     "C16 Settings",
     1,
     roms, 8,
-    settings, 5 + CBM1541_NSETTINGS + CBM_MODEL_NSETTINGS,
+    settings, 9 + CBM1541_NSETTINGS + CBM_MODEL_NSETTINGS,
     tasks, 3 + CBM1541_NTASKS + CBM1571_NTASKS + CBM1581_NTASKS,
     filetypes, 3 + CBM1541_NFILETYPES + CBM1571_NFILETYPES + 1,
     media, 3,

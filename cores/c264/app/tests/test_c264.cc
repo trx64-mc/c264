@@ -9,6 +9,7 @@
 #include "d1541_drive.h"
 #include "picture.h"
 #include "settings.h"
+#include "regset.h"
 #include "hostshare.h"
 
 extern const CoreDesc c264_desc;                // no shared header declares it: the Commodore 264 is its own app (cores/c264/app/lib)
@@ -22,6 +23,10 @@ extern const CoreDesc c264_desc;                // no shared header declares it:
 #define T264_ST_HELD    0x02
 #define T264_ROM_SEL    0x0B0
 #define T264_CART       0x0B1
+#define T264_SID_CHIP   0x0B4
+#define T264_SID_ADDR   0x0B5
+#define T264_SID_CLOCK  0x0B6
+#define T264_SID_DIGI   0x0B7
 #define T264_FB_LATEST  0x0C0
 #define T264_FRAME_SEQ  0x0C1
 #define T264_FB_BASE    0x0C4
@@ -398,6 +403,31 @@ int main()
         CHECK(r.io.arr[T264_ARR_KERNAL] == pattern(1, T264_ROM_BYTES));
     }
 
+    // ---- T369: the SID card is off after a start without a stored value; every row writes its register at once, without a reset; a stored choice is there at the start
+    {
+        Rig r;
+        r.roms();
+        CHECK(r.boot());
+        for (int a = T264_SID_CHIP; a <= T264_SID_DIGI; a++) CHECK_EQ(r.io.regs[a], 0);
+        struct { const char *key; int reg, n; } rows[] = {
+            { "SID card", T264_SID_CHIP, 3 }, { "SID address", T264_SID_ADDR, 4 }, { "SID clock", T264_SID_CLOCK, 2 }, { "DigiBlaster", T264_SID_DIGI, 2 },
+        };
+        r.quiet();
+        for (auto &k : rows) {
+            for (int v = k.n - 1; v >= 0; v--) {
+                r.set(k.key, v);
+                regset_apply_setting(&r.c, r.st->find(k.key));
+                CHECK_EQ(r.io.regs[k.reg], v);
+            }
+        }
+        CHECK(r.io.events.empty());                                 // no reset, no hold
+        const std::string stored = std::string("[") + c264_desc.store + "]\nSID card=8580\nSID address=$D400, $FD40, $FE80\nSID clock=C64\nDigiBlaster=On\n";
+        Rig q(0, stored.c_str());
+        q.roms();
+        CHECK(q.boot());
+        CHECK(q.io.regs[T264_SID_CHIP] == 2 && q.io.regs[T264_SID_ADDR] == 3 && q.io.regs[T264_SID_CLOCK] == 1 && q.io.regs[T264_SID_DIGI] == 1);
+    }
+
     // ---- Run PRG with the 64 KB setting: relinked at $1001, RUN typed into the 264's buffer ($0527, count $EF) after the editor is up
     {
         Rig r;
@@ -593,7 +623,7 @@ int main()
         CHECK_EQ(c264_desc.nroms, 8);                                   // KERNAL, NTSC KERNAL (T316 D8, optional), BASIC, two function ROMs and the 1541's, 1571's and 1581's (cbm1541, optional)
         CHECK(!c264_desc.roms[1].required && !c264_desc.roms[5].required && !c264_desc.roms[6].required && !c264_desc.roms[7].required);
         CHECK(vice_name(c264_desc, "1571 drive", "dos1571-310654-05.bin") && vice_name(c264_desc, "1581 drive", "dos1581-318045-02.bin"));
-        CHECK_EQ(c264_desc.nsettings, 11);                              // five of the core (System Mode T316, the Datasette port, T214), the drive model (T332), the four of the drive and the LED Load Indicator (T159)
+        CHECK_EQ(c264_desc.nsettings, 15);                              // nine of the core (System Mode T316, the Datasette port, T214, the four of the SID card, T369), the drive model (T332), the four of the drive and the LED Load Indicator (T159)
         CHECK(c264_desc.tasks[0].closes_menu && c264_desc.tasks[1].closes_menu && c264_desc.tasks[2].closes_menu);
         CHECK(desc_has_capability(&c264_desc, "drive_a") && desc_has_capability(&c264_desc, "iec"));
         CHECK(!desc_has_capability(&c264_desc, "tape") && !desc_has_capability(&c264_desc, "sid_sockets"));

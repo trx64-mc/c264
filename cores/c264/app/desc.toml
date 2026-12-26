@@ -141,6 +141,32 @@ key = "Datasette port"
 values = ["Off (file only)", "External datasette"]
 reg_bind = { reg = "c264_media.tape_pin", mask = 0x13, bytes = [0x00, 0x13] }
 
+# T369 (#273, #521): a SID card (reDIP-SID) in the machine, off by default: the chip, the addresses (the ReSeed decodes $FD40 and $FE80; NST's Audio Extension adds writes at $D400), the SID's
+# clock (the machine's single clock as on the ReSeed, or the C64's as an option of NST's card) and the DigiBlaster's DAC at $FD5E / $FE9E. Every row acts at once.
+[[core_setting]]
+key = "SID card"
+group = "audio"
+values = ["Off", "6581", "8580"]
+reg_bind = { reg = "c264_sid.chip", mask = 0x03 }
+
+[[core_setting]]
+key = "SID address"
+group = "audio"
+values = ["$FD40 and $FE80", "$FD40", "$FE80", "$D400, $FD40, $FE80"]
+reg_bind = { reg = "c264_sid.addr", mask = 0x03 }
+
+[[core_setting]]
+key = "SID clock"
+group = "audio"
+values = ["Plus/4", "C64"]
+reg_bind = { reg = "c264_sid.clock", mask = 0x01 }
+
+[[core_setting]]
+key = "DigiBlaster"
+group = "audio"
+values = ["Off", "On"]
+reg_bind = { reg = "c264_sid.digi", mask = 0x01 }
+
 # T332 D3: Auto is the 1541 until a disk needs another drive (.d71, .g71: the 1571; .d81: the 1581)
 [[core_setting]]
 key = "Drive model"
