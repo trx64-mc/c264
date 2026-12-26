@@ -327,6 +327,9 @@ module layer2_c264 #(
         .port_req(port_req), .port_addr(port_addr), .port_rom(port_rom), .port_we(port_we),
         .port_wdata(port_wdata), .ram_rdata(ram_rdata),
         .pix_color(pix_color), .pix_x(pix_x), .pix_y(pix_y), .audio_l(audio_l), .audio_r(audio_r),
+        .cpu_rst(cpu_rst), .adc_bclk(adc_bclk), .adc_lrck(adc_lrck), .adc_sdo(adc_sdo),
+        .sk_phi2(SLOT_PHI2), .sk_addr(slot_a), .sk_ahi_t(slot_ahi_t), .sk_rw(slot_rw), .sk_aoen(SLOT_ADDROEn), .sk_d_o(slot_d_o), .sk_d_t(slot_d_t), .sk_d_i(SLOT_DATA),
+        .sk_ddir(SLOT_DATADIR), .sk_doen(SLOT_DATAOEn), .sk_sid1(sid_sock1_n), .sk_sid2(sid_sock2_n), .sk_sid_a(sid_sock_addr), .sk_rst_o(slot_rst_o),
         .cw_we(cw_we), .cw_re(cw_re), .cw_addr(cw_addr), .cw_wdata(cw_wdata), .cw_rdata(cw_rdata),
         .cw_ack(cw_ack), .cw_irq(cw_irq),
         .px_we(px_we), .px_re(px_re), .px_rdata(px_rdata), .px_ev_vsync(px_ev_vsync), .px_ev_flip(px_ev_flip),
@@ -351,16 +354,12 @@ module layer2_c264 #(
     assign c64_halted = c2_halted;
     assign c64_leds = {4'b0000, c2_running};
 
-    // idle values of everything the C264 does not use (the decoupler's values, top.v)
+    // idle values of everything the C264 does not use (the decoupler's values, top.v); of the expansion port only the SID sockets' cycles are driven (sid_sockets.v)
     assign SLOT_ADDRDIR = 1'b1;
-    assign SLOT_ADDROEn = 1'b1;
     assign SLOT_BA = 1'b1;
-    assign SLOT_DATADIR = 1'b1;
-    assign SLOT_DATAOEn = 1'b1;
     assign SLOT_DOTCLK = 'd0;
     assign SLOT_IO1n = 1'b1;
     assign SLOT_IO2n = 1'b1;
-    assign SLOT_PHI2 = 'd0;
     assign SLOT_ROMHn = 1'b1;
     assign SLOT_ROMLn = 1'b1;
     assign ap_addr = 'd0;
@@ -387,16 +386,10 @@ module layer2_c264 #(
     assign reu_wdata = 'd0;
     assign reu_wdata_we = 'd0;
     assign sid_lv_data = 'd0;
-    assign slot_a = {16{1'b1}};
-    assign slot_ahi_t = 1'b1;
-    assign slot_d_o = {8{1'b1}};
-    assign slot_d_t = 1'b1;
-    assign slot_rst_o = 'd0;
-    assign slot_rw = 1'b1;
     assign smp_f_addr = 'd0;
     assign smp_f_tgl = 'd0;
     assign tx_view = 'd0;
-    // T103 contract v2: pins and the packet port, tied off (outputs idle, pads released, sockets deselected)
+    // T103 contract v2: pins and the packet port, tied off (outputs idle, pads released)
     // the cassette port (T214): every pin is released until TAPE_PIN (0x0B2) says otherwise. MOTOR out, WRITE out (not proven by a SAVE on real tape yet),
     // READ and SENSE in; the C16/Plus4 has no file streamer, so READ and SENSE are never driven.
     reg r_mot = 1'b0, r_wr = 1'b1;
@@ -416,9 +409,6 @@ module layer2_c264 #(
     assign pp_eof = 1'b0;
     assign pp_req = 1'b0;
     assign pp_valid = 1'b0;
-    assign sid_sock1_n = 1'b1;
-    assign sid_sock2_n = 1'b1;
-    assign sid_sock_addr = 1'b0;
     assign win_cram_addr = 'd0;
     assign win_cram_use = 'd0;
 

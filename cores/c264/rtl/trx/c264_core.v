@@ -64,6 +64,26 @@ module c264_core #(
     output wire signed [23:0] audio_l,
     output wire signed [23:0] audio_r,
 
+    // the SID sockets (sid_sockets.v): the port's pins and the codec's ADC (mclk)
+    input  wire        cpu_rst,
+    input  wire        adc_bclk,
+    input  wire        adc_lrck,
+    input  wire        adc_sdo,
+    output wire        sk_phi2,
+    output wire [15:0] sk_addr,
+    output wire        sk_ahi_t,
+    output wire        sk_rw,
+    output wire        sk_aoen,
+    output wire [7:0]  sk_d_o,
+    output wire        sk_d_t,
+    input  wire [7:0]  sk_d_i,
+    output wire        sk_ddir,
+    output wire        sk_doen,
+    output wire        sk_sid1,
+    output wire        sk_sid2,
+    output wire        sk_sid_a,
+    output wire        sk_rst_o,
+
     input  wire        cw_we,
     input  wire        cw_re,
     input  wire [16:0] cw_addr,
@@ -113,6 +133,9 @@ module c264_core #(
     wire [7:0]  r_tpin;
     wire [1:0]  r_sidm, r_sida;
     wire        r_sidc, r_sidd;
+    wire [4:0]  r_sids;
+    (* ASYNC_REG = "TRUE" *) reg [4:0] sks_s1 = 5'd0, sks_s2 = 5'd0;
+    reg [4:0] sks_q = 5'd0;                         // SID_SOCK, taken as sid_q
     (* ASYNC_REG = "TRUE" *) reg [7:0] ctrl_s1 = 8'd0, ctrl_s2 = 8'd0;
     (* ASYNC_REG = "TRUE" *) reg [7:0] set_s1 = 8'd0, set_s2 = 8'd0;
     (* ASYNC_REG = "TRUE" *) reg [1:0] sm_s = 2'b00;
@@ -133,6 +156,9 @@ module c264_core #(
         sid_s1 <= {r_sidd, r_sidc, r_sida, r_sidm};
         sid_s2 <= sid_s1;
         if (sid_s1 == sid_s2) sid_q <= sid_s2;
+        sks_s1 <= r_sids;
+        sks_s2 <= sks_s1;
+        if (sks_s1 == sks_s2) sks_q <= sks_s2;
     end
     wire       model_s   = set_s2[0];
     wire       ram64_s   = set_s2[1];
@@ -151,7 +177,8 @@ module c264_core #(
     wire       ted_en;
     reg        held = 1'b0;
     wire       ntsc;
-    c264_nco nco (.clk(sys_clk), .hold(hold_eff), .ntsc(ntsc), .en(ted_en));
+    wire       sk_wait;                             // a SID in a socket has not answered yet: the TED clock rests (at most three SID cycles)
+    c264_nco nco (.clk(sys_clk), .hold(hold_eff | sk_wait), .ntsc(ntsc), .en(ted_en));
 
     always @(posedge sys_clk) begin
         rst_q <= rst_m;
@@ -184,7 +211,7 @@ module c264_core #(
     wire signed [15:0] digi_sound;
     reg  [7:0]  c16_datalatch = 8'hFF;
     reg  [15:0] c16_addrlatch = 16'hFFFF;
-    wire [7:0]  kbus, kbus_kbd, c16_din, sid_dout;
+    wire [7:0]  kbus, kbus_kbd, c16_din, sid_dout, sock_dout;
     wire [63:0] k264;
 
     // joysticks on the keyboard lines (c16.v): a port is read when the TED's last write to $FF08 selects it
@@ -247,7 +274,7 @@ module c264_core #(
     wire openbus_sel = (cpu_addr[15:5] == {8'hFD, 3'b111});          // $FDE0-$FDFF
     wire [7:0] openbus_data = openbus_sel ? c16_datalatch : 8'hFF;
     assign c16_addr = (~mux) ? c16_addrlatch : (cpu_addr & ted_addr);
-    assign c16_data = (mux) ? c16_datalatch : (cpu_data & ted_data & c16_din & keyport_data & sense_data & openbus_data & sid_dout);
+    assign c16_data = (mux) ? c16_datalatch : (cpu_data & ted_data & c16_din & keyport_data & sense_data & openbus_data & sid_dout & sock_dout);
     always @(posedge sys_clk) begin
         if (ted_en) begin
             c16_datalatch <= c16_data;
@@ -388,8 +415,34 @@ module c264_core #(
         .on(sid_on), .audio(sid_audio)
     );
 
+    // ---------------------------------------------------------------- a real SID in the board's sockets in place of the emulated one
+    // The chip's clock is the row SID clock's, from sys_clk 31,527,778 Hz: the TED's single clock (886,719 Hz PAL, 894,888 Hz NTSC) or the C64's (985,243 / 1,022,727 Hz), x 2^24.
+    // It is not derived from ted_en, which rests during a read.
+    wire [23:0] sk_inc = sid_q[4] ? (ntsc ? 24'd544235 : 24'd524288) : (ntsc ? 24'd476206 : 24'd471859);
+    wire        sk_req, sk_ra, sk_rwe, sk_active, sk_cwe;
+    wire [1:0]  sk_sel;
+    wire [4:0]  sk_reg;
+    wire [7:0]  sk_wd, sk_rd, sk_cw_rdata;
+    wire [31:0] sk_gains;
+    c264_sock sockdec (
+        .route(sks_q), .amask(sid_amask), .a(c16_addr), .rnw(rnw), .aec(aec), .strobe(ted_en & old_mux & ~mux), .din(cpu_data), .dout(sock_dout),
+        .req(sk_req), .req_sel(sk_sel), .req_a(sk_ra), .req_we(sk_rwe), .req_reg(sk_reg), .req_d(sk_wd), .rd_data(sk_rd)
+    );
+    sid_sockets sockets (
+        .clk(sys_clk), .rst(sreset), .held(held), .inc(sk_inc),
+        .req(sk_req), .req_sel(sk_sel), .req_a(sk_ra), .req_we(sk_rwe), .req_reg(sk_reg), .req_d(sk_wd), .wait_o(sk_wait), .rd_data(sk_rd), .active(sk_active),
+        .cpu_clk(cpu_clk), .cpu_rst(cpu_rst), .cw_we(sk_cwe), .cw_addr(cw_addr[3:0]), .cw_wdata(cw_wdata), .cw_rdata(sk_cw_rdata), .gains(sk_gains),
+        .p_phi2(sk_phi2), .p_addr(sk_addr), .p_ahi_t(sk_ahi_t), .p_rw(sk_rw), .p_aoen(sk_aoen), .p_d_o(sk_d_o), .p_d_t(sk_d_t), .p_d_i(sk_d_i),
+        .p_ddir(sk_ddir), .p_doen(sk_doen), .p_sid1(sk_sid1), .p_sid2(sk_sid2), .p_sid_a(sk_sid_a), .p_rst_o(sk_rst_o)
+    );
+
     // ---------------------------------------------------------------- sound
-    c264_audio audio (.clk(sys_clk), .a_in(digi_sound), .sid_in(sid_audio), .sid_on(sid_on), .mute(held), .mclk(mclk), .audio_l(audio_l), .audio_r(audio_r));
+    wire signed [23:0] mix_l, mix_r;                // the TED and the emulated SID
+    c264_audio audio (.clk(sys_clk), .a_in(digi_sound), .sid_in(sid_audio), .sid_on(sid_on | sk_active), .mute(held), .mclk(mclk), .audio_l(mix_l), .audio_r(mix_r));
+    sid_sock_audio sockaud (
+        .mclk(mclk), .bclk(adc_bclk), .lrck(adc_lrck), .sdo(adc_sdo), .gains(sk_gains), .mute(held | ~sk_active),
+        .in_l(mix_l), .in_r(mix_r), .out_l(audio_l), .out_r(audio_r)
+    );
 
     // ---------------------------------------------------------------- registers
     reg [15:0] frames = 16'd0;
@@ -408,7 +461,7 @@ module c264_core #(
         .build(build), .ddr_cal(ddr_cal), .px_we(px_we), .px_re(px_re), .px_rdata(px_rdata),
         .ev_vsync(px_ev_vsync), .ev_flip(px_ev_flip), .ev_frame(ev_frame),
         .ctrl(ctrl), .model(r_model), .ram64(r_ram64), .joy_swap(r_swap), .sysmode(r_sysmode), .rom_sel(r_sel), .cart(r_cart), .tape_pin(r_tpin),
-        .sid_chip(r_sidm), .sid_addr(r_sida), .sid_clock(r_sidc), .sid_digi(r_sidd),
+        .sid_chip(r_sidm), .sid_addr(r_sida), .sid_clock(r_sidc), .sid_digi(r_sidd), .sid_sock(r_sids), .sk_we(sk_cwe), .sk_rdata(sk_cw_rdata),
         .fb_base(fb_base), .fb_stride(fb_stride),
         .status(status), .frames(frames), .cpuaddr(c16_addr),
         .fb_latest(fb_latest), .fb_seq(fb_seq), .fb_over(fb_over)
