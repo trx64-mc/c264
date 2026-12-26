@@ -17,6 +17,7 @@ enum { SIDT_NONE = 0, SIDT_6581, SIDT_8580, SIDT_FPGASID, SIDT_SWINSID, SIDT_ARM
 void sid_sockets_start(bool keep);
 int sid_sockets_type(int s);
 const char *sid_sockets_type_name(int type);
+bool sid_sockets_checked(void);                                      // the detection of this start ran to its end
 // Is there a 6581 in one of these sockets (mask) that was not there at the last start? The first call of a start answers for the choice the settings hold, every later one is
 // false: the person has the chip's name on the screen then. The core takes its row back to off when this is true (trx64u's rule), then calls sid_sockets_use, which stores the types (sid_sockets_start's keep).
 bool sid_sockets_new_6581(unsigned mask);

@@ -137,6 +137,9 @@ static const char *sid_plays(CoreCtx *c)
         return st->sid_card == 0 ? "Off" : st->sid_card == 1 ? "reDIP:SID, 6581" : "reDIP:SID, 8580";
     }
     if (!st->sid_route) {
+        if (!sid_sockets_checked()) {
+            return "Nothing: the sockets were not checked";
+        }
         if (sid_sockets_type(st->sid_card == 4 ? 1 : 0) || (st->sid_card == 5 && sid_sockets_type(1))) {
             return "Nothing: the board gave the socket no supply";
         }

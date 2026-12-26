@@ -260,7 +260,7 @@ int main()
     {   // the nibbles: 6581 12 V, shunt, 470 pF; 8580 9 V, no shunt, 22 nF; another chip 9 V, no shunt, 470 pF
         Board b; b.chip[0].kind = SIDT_6581; b.chip[1].kind = SIDT_8580; lib_new(&b, 0); sid_sockets_start(true); sid_sockets_use(3, SID_VOL_0DB, true, false);
         CHECK_EQ(b.pins, 0x2F);
-        CHECK(b.reg[9] == 0x7A && b.reg[8] == 0x28 && b.reg[11] == 0x28 && b.reg[10] == 0x7A);         // socket 1 louder on the left, socket 2 on the right
+        CHECK(b.reg[9] == 0x28 && b.reg[8] == 0x7A && b.reg[11] == 0x7A && b.reg[10] == 0x28);         // trx64u's Left 3 for socket 1, Right 3 for socket 2
         sid_sockets_use(1, SID_VOL_0DB, true, false);
         CHECK(b.reg[9] == 0x80 && b.reg[8] == 0x80);                                                  // one chip alone: both sides
         Board k; k.chip[0].kind = SIDT_KICK_PICO; lib_new(&k, 0); sid_sockets_start(true); sid_sockets_use(1, 0, false, false);
@@ -543,6 +543,7 @@ int main()
         CHECK_STR(t_rec.states[1].get(0), "None");
         Board e; e.stuck_at = 0; lib_new(&e, 0); sid_sockets_start(true);
         CHECK_STR(t_rec.states[0].get(0), "Not detected");
+        CHECK(!sid_sockets_checked());
         bad += b.bad;
     }
     CHECK_EQ(bad, 0);

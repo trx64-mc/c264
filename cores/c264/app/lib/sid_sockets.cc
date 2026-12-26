@@ -29,6 +29,7 @@ static const char *const type_names[SIDT_N] = { "None", "6581", "8580", "FPGASID
                                                 "SIDKick (Teensy)", "SIDKick Pico" };
 
 static const char *type_state(int s) { return g_ok ? type_names[g_type[s]] : "Not detected"; }
+bool sid_sockets_checked(void) { return g_ok; }
 const char *sid_sockets_type_name(int type) { return type >= 0 && type < SIDT_N ? type_names[type] : "?"; }
 int sid_sockets_type(int s) { return s == 0 || s == 1 ? g_type[s] : 0; }
 bool sid_sockets_dual(int s)
@@ -131,6 +132,7 @@ static int detect_remakes(int s)
     sr_wr(s, 29, 'P'); delay_us(10);
     sr_wr(s, 30, 'D'); delay_us(10);
     if (sr_rd(s, 30) == 'S') {
+        sr_wr(s, 29, 0);                                           // closes its command mode, as trx64u's ck_read does
         return SIDT_PDSID;
     }
     uint8_t v[32];
@@ -178,9 +180,9 @@ static bool detect_dukestah(void)
     sr_wr(1, 28, 13);
     sr_wr(0, 25, 0x82); sr_wr(0, 26, 0x65);
     bool is = (sr_rd(0, 28) & 15) == 13;
-    sr_wr(0, 28, b2);
+    sr_wr(0, 28, b2 & 15);
     sr_wr(0, 25, 0x81); sr_wr(0, 26, 0x65);
-    sr_wr(0, 28, b1);
+    sr_wr(0, 28, b1 & 15);
     sr_wr(0, 30, m);
     sr_wr(0, 25, 0x00); sr_wr(0, 26, 0x00);
     return is;
@@ -315,10 +317,10 @@ unsigned sid_sockets_use(unsigned want, int vol, bool stereo, bool split)
         }
     }
     uint32_t g = vol_gain[vol >= 0 && vol < SID_VOL_N ? vol : SID_VOL_0DB];
-    // One chip: both ADC channels on both sides, so it is heard whichever channel its socket has. Stereo: trx64u's defaults "Left 3" and "Right 3" (u64cfg.cc pan_ctrl), the
-    // louder side as the row says (trx64u and the firmware have the two the other way round: socket 1 "Left 3" measured L 298, R 895).
+    // One chip: both ADC channels on both sides, so it is heard whichever channel its socket has. Stereo: trx64u's bytes of "Left 3" and "Right 3" (u64cfg.cc pan_ctrl:
+    // "Left 3" = 79 to the left gain, 243 to the right one). Heard on the board (T37, 2026-10-15): socket 1 with them is on the left, on HDMI and on the headphone jack.
     stereo = stereo && (on == 3 || (split && (on & 1)));
-    uint32_t a = stereo ? (g * 0x80u * 243u + (1u << 14)) >> 15 : g, b = stereo ? (g * 0x80u * 79u + (1u << 14)) >> 15 : g;
+    uint32_t a = stereo ? (g * 0x80u * 79u + (1u << 14)) >> 15 : g, b = stereo ? (g * 0x80u * 243u + (1u << 14)) >> 15 : g;
     DRV_sid_sockets_gain_s1l_WR((uint8_t)a);
     DRV_sid_sockets_gain_s1r_WR((uint8_t)b);
     DRV_sid_sockets_gain_s2l_WR((uint8_t)b);

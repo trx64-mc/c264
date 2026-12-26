@@ -58,7 +58,7 @@ You do not set the voltage. The core looks at the chips at every start, with the
 other chip gets 9 V, and a socket that does not play gets nothing. A 6581 that was not there at the last start stays off with the message "SID changed. Please review settings":
 check the name in the row, then choose the socket again.
 
-Sockets 1 and 2 (stereo) plays one chip on each side. With a SIDKick pico, FPGASID or ARM2SID in socket 1 and nothing found in socket 2 it plays both SIDs of that one chip. Do not
+Sockets 1 and 2 (stereo) plays one chip on each side. With a SIDKick pico, FPGASID or ARM2SID in socket 1 and nothing found in socket 2 it plays both SIDs of that one chip. This needs the chip's address wire on the board's header "SID A[5..9]", and the chip itself set to two SIDs; the core cannot see whether they are there. Without them you hear one SID with the notes of both. Do not
 change chips while the board is on. After "Boot safe graphics mode" the core keeps nothing about the chips, so the next normal start may ask about a new 6581 again.
 
 Not supported: pages for a replacement chip's own settings (they stay as they are in the chip), the FM sound of the SIDKick, and the DigiBlaster together with a chip in a socket.
