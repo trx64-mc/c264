@@ -2,6 +2,7 @@
 // Loads KERNAL/BASIC (and function ROM) through the app's DMA window, resets, waits, dumps the 40x25 text screen read back
 // through the window, types a key, dumps again, writes the newest frame buffer (the pixel writer's DDR2 traffic) as a PPM.
 // Plusargs: +KERNAL=hex +BASIC=hex [+FUNC_LO=hex +FUNC_HI=hex] +MS=machine ms +OUT=prefix +MODEL=0|1 +RAM=0|1 +KEYMS=ms
+// +README stops after the SID card's BASIC program (README.md)
 `timescale 1ns / 1ps
 module tb_c264_boot;
     reg sys_clk = 0, cpu_clk = 0, mclk = 0, ui_clk = 0;
@@ -148,10 +149,13 @@ module tb_c264_boot;
 
     integer ph_bad = 0;
     always @(posedge sys_clk) if (dut.ph !== dut.mos8360.phicounter[1:0]) ph_bad <= ph_bad + 1;
-    integer fails = 0, zc, maxa, t0, atn_edges = 0;
+    integer fails = 0, zc, maxa, atn_edges = 0;
+    time t0;                                        // ns: an integer wraps after 4.3 s
     reg atn_q = 1;
     always @(posedge sys_clk) begin atn_q <= iec_atn_o; if (atn_q && !iec_atn_o) atn_edges <= atn_edges + 1; end
     reg signed [23:0] prev;
+    integer sidw = 0;
+    always @(posedge sys_clk) if (dut.sidcard.strobe && dut.sidcard.wr_sel) sidw <= sidw + 1;
     task wr(input [15:0] a, input [7:0] d); reg [7:0] q; begin dma(0, 1, a, d, q); end endtask
     task typekeys;
         begin wr(16'h0527, 8'h0D); wr(16'h0528, 8'h52); wr(16'h0529, 8'h55); wr(16'h052A, 8'h4E); wr(16'h052B, 8'h0D); wr(16'h00EF, 8'd5); end
@@ -185,6 +189,28 @@ module tb_c264_boot;
         @(posedge cpu_clk); cw_addr <= 17'h0C0; cw_re <= 1; @(posedge cpu_clk); cw_re <= 0; #1;
         $display("FB_LATEST %02x", cw_rdata);
         dump_ppm(cw_rdata[1:0]);
+        // ---- T369: the BASIC program of README.md on the SID card (8580, the machine's clock): $1CD6 = 390 Hz
+        for (i = 0; i < 512; i = i + 1) sidprg[i] = 9'h1FF;
+        $readmemh("readme_prg.hex", sidprg);
+        for (i = 0; i < 512 && sidprg[i] != 9'h1FF; i = i + 1) wr(16'h1001 + i, sidprg[i][7:0]);
+        for (zc = 0; zc < 6; zc = zc + 2) begin wr(16'h2D + zc, (16'h1001 + i) & 8'hFF); wr(16'h2E + zc, (16'h1001 + i) >> 8); end
+        cwr(17'h0B4, 8'h02);
+        typekeys;
+        #(900 * 1000000.0);
+        zc = 0; maxa = 0; prev = audio_l; t0 = $time;
+        while ($time - t0 < 400000000) begin
+            @(posedge mclk);
+            if ((audio_l > 0) != (prev > 0) && audio_l != prev) zc = zc + 1;
+            if (audio_l > maxa) maxa = audio_l;
+            prev = audio_l;
+        end
+        $display("README program: %0d zero crossings in 400 ms (390 Hz = 312), peak %0d", zc, maxa);
+        if (zc >= 304 && zc <= 320 && maxa > 500000) $display("ok   the README's BASIC program plays on the SID card"); else begin $display("FAIL the README's BASIC program"); fails = fails + 1; end
+        $display("     the SID's registers FC/RES/VOL %08x, %0d writes", dut.sidcard.core.control.f[0], sidw);
+        grab_screen; show_screen;
+        if ($test$plusargs("README")) begin if (fails == 0) $display("PASS tb_c264_boot"); else $display("FAILED tb_c264_boot"); $finish; end
+        #(4000 * 1000000.0);
+        cwr(17'h0B4, 8'h00);
         // type A (C64 matrix col 1 row 2 = key 10)
         keys[10] = 1; #(keyms * 1000000.0); keys[10] = 0; #(300 * 1000000.0);
         grab_screen; show_screen;
@@ -206,26 +232,6 @@ module tb_c264_boot;
         grab_screen; show_screen;
         if (atn_edges > 0) $display("ok   ATN was asserted %0d times", atn_edges); else begin $display("FAIL ATN never asserted"); fails = fails + 1; end
         if (has("DEVICE NOT PRESENT", 18)) $display("ok   ?DEVICE NOT PRESENT with nothing on the bus"); else begin $display("FAIL no DEVICE NOT PRESENT"); fails = fails + 1; end
-        // ---- T369: the BASIC program of README.md on the SID card (8580, the machine's clock): $1CD6 = 390 Hz
-        for (i = 0; i < 512; i = i + 1) sidprg[i] = 9'h1FF;
-        $readmemh("readme_prg.hex", sidprg);
-        for (i = 0; i < 512 && sidprg[i] != 9'h1FF; i = i + 1) wr(16'h1001 + i, sidprg[i][7:0]);
-        for (zc = 0; zc < 6; zc = zc + 2) begin wr(16'h2D + zc, (16'h1001 + i) & 8'hFF); wr(16'h2E + zc, (16'h1001 + i) >> 8); end
-        cwr(17'h0B4, 8'h02);
-        typekeys;
-        #(900 * 1000000.0);
-        zc = 0; maxa = 0; prev = audio_l; t0 = $time;
-        while ($time - t0 < 400000000) begin
-            @(posedge mclk);
-            if ((audio_l > 0) != (prev > 0) && audio_l != prev) zc = zc + 1;
-            if (audio_l > maxa) maxa = audio_l;
-            prev = audio_l;
-        end
-        $display("README program: %0d zero crossings in 400 ms (390 Hz = 312), peak %0d", zc, maxa);
-        if (zc >= 304 && zc <= 320 && maxa > 500000) $display("ok   the README's BASIC program plays on the SID card"); else begin $display("FAIL the README's BASIC program"); fails = fails + 1; end
-        #(4000 * 1000000.0);
-        grab_screen; show_screen;
-        cwr(17'h0B4, 8'h00);
         // ---- sound: 10 SYS4109 and a machine code loop that sets voice 1 (volume 15, voice 1 on, N = 0x300: 110840/256 = 433 Hz PAL)
         wr(16'h1001, 8'h0B); wr(16'h1002, 8'h10); wr(16'h1003, 8'h0A); wr(16'h1004, 8'h00); wr(16'h1005, 8'h9E);
         wr(16'h1006, 8'h34); wr(16'h1007, 8'h31); wr(16'h1008, 8'h30); wr(16'h1009, 8'h39); wr(16'h100A, 8'h00); wr(16'h100B, 8'h00); wr(16'h100C, 8'h00);
