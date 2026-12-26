@@ -17,13 +17,14 @@ The core has a SID card like the ReSeed (one SID, the reDIP:SID of Dag Lem) and 
 | Row | Values |
 |---|---|
 | SID card | Off, 6581, 8580 |
-| SID address | `$FD40 and $FE80` as on the ReSeed; one of the two alone; `$D400, $FD40, $FE80` for programs that still play to the C64's address |
-| SID clock | Plus/4: 887 kHz (PAL), as on the ReSeed; C64: 985 kHz, for tunes taken from the C64 unchanged |
-| DigiBlaster | Off, On: an 8-bit DAC at `$FD5E` and `$FE9E` (`$80` is silence) |
+| SID address | `$FD40 and $FE80` as on the ReSeed; one of the two alone; `$D400, $FD40, $FE80` for programs that still play to the C64's address. No effect while SID card is Off |
+| SID clock | Plus/4: 887 kHz (PAL), as on the ReSeed; C64: 985 kHz, for tunes taken from the C64 unchanged. No effect while SID card is Off |
+| DigiBlaster | Off, On: an 8-bit DAC at `$FD5E` and `$FE9E` (`$80` is silence). No effect while SID card is Off |
 
 Every row acts at once. The registers are the C64's: `$FD40` is `$D400`, `$FD58` is `$D418`. At `$D400` the card only listens: the RAM below gets each write as well, and a
-read returns the RAM or the ROM. The DAC goes through the SID, so the volume in `$FD58` must not be 0. While the card is on, the TED plays at half its level, so that both
-together do not clip. The card has no paddles (`$FD59` and `$FD5A` read `$FF`), no joystick port at `$FD80`, and the DigiBlaster no sampler.
+read returns the RAM or the ROM. The DAC goes through the SID, so the volume in `$FD58` must not be 0. With the DigiBlaster choose the 8580: a 6581 with three loud voices distorts. While the card is on,
+the TED plays at half its level, so that the TED and the three voices of either chip together do not clip; the DigiBlaster on top of loud voices can still overload the
+SID's mixer, and the sound then flattens instead of wrapping. The card has no paddles (`$FD59` and `$FD5A` read `$FF`), no joystick port at `$FD80`, and the DigiBlaster no sampler.
 
 To hear it, set **SID card** to 8580, leave the menu and run this program:
 
