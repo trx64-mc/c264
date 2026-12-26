@@ -120,7 +120,7 @@ module tb_c264_sid;
     endtask
 
     integer s, i, sl, n, p0, p1, okw, okr, okm, k, chp, ck, okd;
-    reg [7:0] r0;
+    reg [7:0] r0, rm [0:1];
     reg [15:0] ad;
     reg [7:0] q, q2, d;
     reg [2:0] want;
@@ -288,12 +288,13 @@ module tb_c264_sid;
                     machine_reset_n(rlen(k));
                     dma(0, 0, 16'h0412, 8'h00, q);
                     if (k == 0) r0 = q;
-                    if (q !== r0 || q == 8'h00) begin okd = 0; $display("     chip %0d, clock %0d, reset %0d ns: OSC3 %h (first %h)", chp, ck, rlen(k), q, r0); end
+                    if (q !== r0) begin okd = 0; $display("     chip %0d, clock %0d, reset %0d ns: OSC3 %h (first %h)", chp, ck, rlen(k), q, r0); end
                 end
                 $display("     OSC3 after the reset, chip %0d, %0s clock: %h", chp, ck ? "C64" : "Plus/4", r0);
+                if (chp == 1) rm[ck] = r0; else if (r0 === rm[ck]) okd = 0;     // the chips read differently: that is what the detection tells them by
             end
         krn(14'h3FFD, 8'hE0);
-        check(okd == 1, "detection by OSC3 reads the same after resets of different length (both chips, both clocks)");
+        check(okd == 1, "S3 chip detection by OSC3 after resets of any length: same result, both chips differ");
 
         // ---- S4 the clock, NTSC
         cwr(17'h0A5, 8'h01); machine_reset;
