@@ -289,8 +289,9 @@ module c264_core #(
     always @(posedge sys_clk) begin ic_s <= {ic_s[0], iec_clk_i}; id_s <= {id_s[0], iec_data_i}; end
     assign {port_in[5], port_in[3:0]} = {port_out[5], port_out[3:0]};
     // the cassette (T214): 7501 P3 MOTOR out (low = on: the KERNAL convention, not measured), P4 READ in, cassette WRITE shares P1 with the serial CLK out on the TED machines (TAPE_PIN b1 stays 0: IEC traffic would reach the pin; unproven); P5 is not externally accessible. The datasette's SENSE key reads at $FD10 bit 2 (6529, CST sense)
-    // (low = pressed). Both inputs come from the pins only while TAPE_PIN b4 says an external datasette is there, else idle high.
-    assign port_in[4] = tpn_s2[4] ? rdp_s[1] : 1'b1;
+    // (low = pressed). Both inputs come from the pins only while TAPE_PIN b4 says an external datasette is there. Without one SENSE idles high and
+    // READ reads 0: fast loaders use $01 as the index of a table that holds the serial lines only (#527: "TSS3 Turbo", the loader of "+4 Mania Forever").
+    assign port_in[4] = tpn_s2[4] & rdp_s[1];
     assign tp_motor_on = ~port_out[3];
     assign tp_write = port_out[1];
     assign tp_pin = tpn_s2;

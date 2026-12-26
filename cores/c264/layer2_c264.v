@@ -263,6 +263,7 @@ module layer2_c264 #(
 
     wire c64_atn_i, c64_clk_i, c64_data_i;
     wire drv_atn_i, drv_clk_i, drv_data_i;
+    wire dly_atn_i, dly_clk_i, dly_data_i, raw_clk_o, raw_data_o;
     wire c2_halted, c2_running;
 
     // the drive (1541, 1571, 1581) and the serial bus, as in layer2.v; the debug master of the C64 module is not here
@@ -282,8 +283,8 @@ module layer2_c264 #(
         .snoop_be(snp_be), .snoop_wdata(snp_wdata), .snoop_rdata(snp_rdata), .snoop_rack(snp_rack),
         .snoop_rack_tag(snp_rack_tag), .snoop_dack_tag(snp_dack_tag),
         .drive_stop(drv_c64_stop), .halt(1'b0), .c64_reset_n(drv_c64_rst_n), .iec_reset_n(drv_rst_n),
-        .iec_atn_i(drv_atn_i), .iec_clk_i(drv_clk_i), .iec_data_i(drv_data_i),
-        .iec_clk_o(drv_clk_o), .iec_data_o(drv_data_o), .iec_srq_i(1'b1), .iec_srq_o(), .leds_n(drva_leds_n)
+        .iec_atn_i(dly_atn_i), .iec_clk_i(dly_clk_i), .iec_data_i(dly_data_i),
+        .iec_clk_o(raw_clk_o), .iec_data_o(raw_data_o), .iec_srq_i(1'b1), .iec_srq_o(), .leds_n(drva_leds_n)
     );
     assign drive_dbg = 256'd0;                  // the 1541's status words of the old drive wrapper; the app reads the drive's registers
     cbm_gcr_l2 gcr (
@@ -295,6 +296,13 @@ module layer2_c264 #(
     iec_reset iec_rst (
         .clk(sys_clk), .machine_rst(~c2_running), .cpu_clk(cpu_clk), .port_off(iec_port_off), .port_reset_o(IEC_RESET_O),
         .bus_rst_n_i(iec_rst_n_cpu), .drv_rst_n_o(drv_rst_n)
+    );
+
+    // the reaction time of a real 1541 between the bus and the built-in drive (#527); a drive on the port keeps its own
+    c264_iec_dly drv_dly (
+        .clk(cpu_clk), .bus_atn(drv_atn_i), .bus_clk(drv_clk_i), .bus_data(drv_data_i),
+        .drv_atn_i(dly_atn_i), .drv_clk_i(dly_clk_i), .drv_data_i(dly_data_i),
+        .drv_clk_o(raw_clk_o), .drv_data_o(raw_data_o), .bus_clk_o(drv_clk_o), .bus_data_o(drv_data_o)
     );
 
     iec_bus iec (

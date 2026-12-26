@@ -12,7 +12,7 @@ read_vhdl -library work [list \
   $c16/src/t65/T65_Pack.vhd $c16/src/t65/T65_ALU.vhd $c16/src/t65/T65_MCode.vhd $c16/src/t65/T65.vhd ]
 read_verilog [list $c16/src/ted.v $c16/src/colors_to_rgb.v \
   $c16/trx/c264_nco.v $c16/trx/c264_std.v $c16/trx/c264_keys.v $c16/trx/c264_audio.v $c16/trx/c264_mem.v $c16/trx/c264_win.v \
-  $c16/trx/c264_regs.v $c16/trx/c264_pixw.v $c16/trx/c264_cpu.v $c16/trx/c264_sock.v $c16/trx/c264_core.v \
+  $c16/trx/c264_regs.v $c16/trx/c264_pixw.v $c16/trx/c264_cpu.v $c16/trx/c264_sock.v $c16/trx/c264_iec_dly.v $c16/trx/c264_core.v \
   $common/sid_sockets/sid_sockets.v $common/sid_sockets/sid_sock_audio.v ]
 set rsid ../vendor/icepi/c64_redip_sid
 file copy -force {*}[glob $rsid/reDIP-SID/gateware/*.mem] .
