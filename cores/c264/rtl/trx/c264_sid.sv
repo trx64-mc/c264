@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // T369: a SID card for the 264 series: one SID (reDIP-SID, Dag Lem, CERN-OHL-S v2: vendor/icepi/c64_redip_sid, unchanged) and the DAC of the DigiBlaster.
 // The behaviour is the cards' (ReSeed / Synergy SIDcard: SukkoPera/ReSeed gal/ReSeed.pld and ReSeed.net; NST's Audio Extension, manual V1.3.0):
 //   address   amask b0 $FD40-$FD5F, b1 $FE80-$FE9F (read and write), b2 $D400-$D41F (write only: the RAM takes the write as well, a read is the RAM's or the ROM's)
@@ -38,17 +39,22 @@ module c264_sid (
     wire rd_sel = on & aec & rnw & hit_io;
     wire wr_sel = on & aec & ~rnw & (hit_io | hit_64);
 
-    // ---- the SID's clock: one pass per cycle, never a new one inside the last (22 clocks)
+    // ---- the SID's clock: one pass per cycle, never a new one inside the last (22 clocks). The divider takes the TED's phase at every access slot (strobe, every 16 TED clocks):
+    // it is 8 or 24 after it, so the tick of the 'Plus/4' clock (div 31) comes 7 TED clocks after every second slot, one tick in 32 TED clocks as before, and the same time after a reset.
+    // The C64's clock is not tied to the TED; its phase is set once, at the first slot after the card was reset.
     reg  [4:0]  div = 5'd0;
     reg  [23:0] acc = 24'd0;
     wire [23:0] inc = ntsc ? 24'd544235 : 24'd524288;               // 1,022,727 Hz and 985,243 Hz of 31,527,778 Hz, x 2^24
     wire [24:0] sum = {1'b0, acc} + {1'b0, inc};
-    reg         start = 1'b0;
+    reg         start = 1'b0, aligned = 1'b0;
     sid::cycle_t vcycle;
     wire tick = clk64 ? (sum[24] & ~held) : (ted_en & (div == 5'd31));
     always @(posedge clk) begin
-        if (ted_en) div <= div + 5'd1;
-        if (!held) acc <= sum[23:0];
+        if (ted_en) div <= strobe ? {div[4], 4'd8} : div + 5'd1;
+        if (res) aligned <= 1'b0;
+        else if (strobe) aligned <= 1'b1;
+        if (strobe & ~aligned & ~res) acc <= 24'd0;
+        else if (!held) acc <= sum[23:0];
         start <= tick & ~start & (vcycle == 6'd0);
     end
     wire take = tick & ~start & (vcycle == 6'd0);

@@ -102,7 +102,11 @@ module tb_c264_sid;
     task clocks(output integer n);                               // the SID's cycles in 1/20 s of sys_clk
         integer p; begin p = passes; repeat (1576389) @(posedge sys_clk); n = passes - p; end
     endtask
-    task machine_reset; begin reset_req = 1; #2000; reset_req = 0; wait (!running); wait (running); #100000; end endtask
+    task machine_reset_n(input integer ns); begin reset_req = 1; #(ns); reset_req = 0; wait (!running); wait (running); #100000; end endtask
+    task machine_reset; machine_reset_n(2000); endtask
+    function integer rlen(input integer k);
+        case (k) 0: rlen = 2000; 1: rlen = 2250; 2: rlen = 2713; 3: rlen = 3171; 4: rlen = 3933; default: rlen = 5141; endcase
+    endfunction
     task tone(input [15:0] fr, input [7:0] ctl);                 // three voices in step, sustain at full level
         integer v;
         begin
@@ -115,7 +119,8 @@ module tb_c264_sid;
         end
     endtask
 
-    integer s, i, sl, n, p0, p1, okw, okr, okm;
+    integer s, i, sl, n, p0, p1, okw, okr, okm, k, chp, ck, okd;
+    reg [7:0] r0;
     reg [15:0] ad;
     reg [7:0] q, q2, d;
     reg [2:0] want;
@@ -225,6 +230,10 @@ module tb_c264_sid;
         tone(16'h1CD6, 8'h41); cw(16'hFD58, 8'h0F);
         #60000000; sats = 0; measure(100000); $display("     SID and TED at full level: %0d .. %0d, %0d samples at full scale", mn, mx, sats);
         check(sats == 0 && mx > 5000000, "S5 three SID voices and both TED voices do not clip");
+        cwr(17'h0B4, 8'h01); cw(16'hFD58, 8'h0F); tone(16'h1CD6, 8'h41);
+        #60000000; sats = 0; measure(100000); $display("     6581, SID and TED at full level: %0d .. %0d, %0d samples at full scale", mn, mx, sats);
+        check(sats == 0 && mx > 5000000, "S5 the same with the 6581");
+        cwr(17'h0B4, 8'h02); cw(16'hFD58, 8'h0F); tone(16'h1CD6, 8'h41);
         cw(16'hFF11, 8'h00);
 
         // ---- S7 the pause
@@ -261,6 +270,30 @@ module tb_c264_sid;
         #60000000; wave(16'hFD5E); #30000000; measure(20000); fin; $display("     6581: %0d peak to peak", mx - mn);
         check(mx - mn > 4000000, "S9 the DAC plays with the 6581 too");
         cw(16'hFD5E, 8'hC0); machine_reset; check(dut.sidcard.dac == 8'h80, "S9 the reset puts the DAC to $80");
+
+        // ---- chip detection by OSC3 right after a reset: $FF to $FD52, $FD4E, $FD4F, $20 to $FD52, four cycles later LDA $FD5B. The code runs from the reset
+        // (the reset vector points at a stub that calls it), so only the reset's length differs; the result has to be the same after every one, both chips, both clocks
+        pc = 16'h0600;
+        em(8'hA9); em(8'hFF); em(8'h8D); em(8'h52); em(8'hFD); em(8'h8D); em(8'h4E); em(8'hFD); em(8'h8D); em(8'h4F); em(8'hFD);
+        em(8'hA9); em(8'h20); em(8'h8D); em(8'h52); em(8'hFD); em(8'hAD); em(8'h5B); em(8'hFD); em(8'h8D); em(8'h12); em(8'h04); em(8'h60);
+        krn(14'h2100, 8'h78); krn(14'h2101, 8'hA2); krn(14'h2102, 8'hFF); krn(14'h2103, 8'h9A); krn(14'h2104, 8'h20); krn(14'h2105, 8'h00); krn(14'h2106, 8'h06);
+        krn(14'h2107, 8'h4C); krn(14'h2108, 8'h00); krn(14'h2109, 8'hE0);
+        krn(14'h3FFD, 8'hE1);
+        okd = 1;
+        for (chp = 1; chp <= 2; chp = chp + 1)
+            for (ck = 0; ck < 2; ck = ck + 1) begin
+                cwr(17'h0B4, chp); cwr(17'h0B6, ck);
+                for (k = 0; k < 6; k = k + 1) begin
+                    dma(0, 1, 16'h0412, 8'h00, x);
+                    machine_reset_n(rlen(k));
+                    dma(0, 0, 16'h0412, 8'h00, q);
+                    if (k == 0) r0 = q;
+                    if (q !== r0 || q == 8'h00) begin okd = 0; $display("     chip %0d, clock %0d, reset %0d ns: OSC3 %h (first %h)", chp, ck, rlen(k), q, r0); end
+                end
+                $display("     OSC3 after the reset, chip %0d, %0s clock: %h", chp, ck ? "C64" : "Plus/4", r0);
+            end
+        krn(14'h3FFD, 8'hE0);
+        check(okd == 1, "detection by OSC3 reads the same after resets of different length (both chips, both clocks)");
 
         // ---- S4 the clock, NTSC
         cwr(17'h0A5, 8'h01); machine_reset;

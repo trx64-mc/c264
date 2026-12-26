@@ -134,15 +134,15 @@ module c264_core #(
     wire [1:0]  r_sidm, r_sida;
     wire        r_sidc, r_sidd;
     wire [4:0]  r_sids;
-    (* ASYNC_REG = "TRUE" *) reg [4:0] sks_s1 = 5'd0, sks_s2 = 5'd0;
+    (* ASYNC_REG = "TRUE" *) reg [4:0] sks_s1 = 5'd0, sks_s2 = 5'd0, sks_s3 = 5'd0;
     reg [4:0] sks_q = 5'd0;                         // SID_SOCK, taken as sid_q
     (* ASYNC_REG = "TRUE" *) reg [7:0] ctrl_s1 = 8'd0, ctrl_s2 = 8'd0;
     (* ASYNC_REG = "TRUE" *) reg [7:0] set_s1 = 8'd0, set_s2 = 8'd0;
     (* ASYNC_REG = "TRUE" *) reg [1:0] sm_s = 2'b00;
     (* ASYNC_REG = "TRUE" *) reg [7:0] tpn_s1 = 8'd0, tpn_s2 = 8'd0;
     (* ASYNC_REG = "TRUE" *) reg [1:0] rdp_s = 2'b11, snp_s = 2'b11;
-    (* ASYNC_REG = "TRUE" *) reg [5:0] sid_s1 = 6'd0, sid_s2 = 6'd0;
-    reg [5:0] sid_q = 6'd0;                         // {DigiBlaster, clock, address, chip}, taken when two samples in a row agree
+    (* ASYNC_REG = "TRUE" *) reg [5:0] sid_s1 = 6'd0, sid_s2 = 6'd0, sid_s3 = 6'd0;
+    reg [5:0] sid_q = 6'd0;                         // {DigiBlaster, clock, address, chip}, taken when two samples in a row of the second and third stage agree
     always @(posedge sys_clk) begin
         ctrl_s1 <= ctrl;
         ctrl_s2 <= ctrl_s1;
@@ -155,10 +155,12 @@ module c264_core #(
         snp_s <= {snp_s[0], tp_sense_pin};
         sid_s1 <= {r_sidd, r_sidc, r_sida, r_sidm};
         sid_s2 <= sid_s1;
-        if (sid_s1 == sid_s2) sid_q <= sid_s2;
+        sid_s3 <= sid_s2;
+        if (sid_s2 == sid_s3) sid_q <= sid_s3;
         sks_s1 <= r_sids;
         sks_s2 <= sks_s1;
-        if (sks_s1 == sks_s2) sks_q <= sks_s2;
+        sks_s3 <= sks_s2;
+        if (sks_s2 == sks_s3) sks_q <= sks_s3;
     end
     wire       model_s   = set_s2[0];
     wire       ram64_s   = set_s2[1];

@@ -17,13 +17,14 @@ The core has a SID card like the ReSeed (one SID, the reDIP:SID of Dag Lem) and 
 | Row | Values |
 |---|---|
 | SID card | Off; 6581 or 8580: the emulated SID; Socket 1, Socket 2, Sockets 1 and 2 (stereo): a real SID in the board, see below |
-| SID address | `$FD40 and $FE80` as on the ReSeed; one of the two alone; `$D400, $FD40, $FE80` for programs that still play to the C64's address |
-| SID clock | Plus/4: 887 kHz (PAL), as on the ReSeed; C64: 985 kHz, for tunes taken from the C64 unchanged |
-| DigiBlaster | Off, On: an 8-bit DAC at `$FD5E` and `$FE9E` (`$80` is silence); only with the emulated SID |
+| SID address | `$FD40 and $FE80` as on the ReSeed; one of the two alone; `$D400, $FD40, $FE80` for programs that still play to the C64's address. No effect while SID card is Off |
+| SID clock | Plus/4: 887 kHz (PAL), as on the ReSeed; C64: 985 kHz, for tunes taken from the C64 unchanged. No effect while SID card is Off |
+| DigiBlaster | Off, On: an 8-bit DAC at `$FD5E` and `$FE9E` (`$80` is silence); only with the emulated SID. No effect while SID card is Off |
 
 Every row acts at once. The registers are the C64's: `$FD40` is `$D400`, `$FD58` is `$D418`. At `$D400` the card only listens: the RAM below gets each write as well, and a
-read returns the RAM or the ROM. The DAC goes through the SID, so the volume in `$FD58` must not be 0. While the card is on, the TED plays at half its level, so that both
-together do not clip. The card has no paddles (`$FD59` and `$FD5A` read `$FF`), no joystick port at `$FD80`, and the DigiBlaster no sampler.
+read returns the RAM or the ROM. The DAC goes through the SID, so the volume in `$FD58` must not be 0. With the DigiBlaster choose the 8580: a 6581 with three loud voices distorts. While the card is on,
+the TED plays at half its level, so that the TED and the three voices of either chip together do not clip; the DigiBlaster on top of loud voices can still overload the
+SID's mixer, and the sound then flattens instead of wrapping. The card has no paddles (`$FD59` and `$FD5A` read `$FF`), no joystick port at `$FD80`, and the DigiBlaster no sampler.
 
 To hear it, set **SID card** to 8580, leave the menu and run this program:
 
@@ -48,8 +49,8 @@ SwinSID Ultimate, FPGASID or PDsid.
 
 | Row | Meaning |
 |---|---|
-| SID address | as with the emulated SID, for one chip |
-| Second SID address | with both sockets: the first SID is at `$FD40` (and at `$D400` with the last value of SID address), the second at `$FE80` or `$D420` (writes only) |
+| SID address | as with the emulated SID, while one chip plays |
+| Stereo addresses | in its place while two SIDs play: the first at `$FD40`, or at `$D400` (writes only) and `$FD40`; the second at `$FE80` or `$D420` (writes only) |
 | SID clock | Plus/4 or C64, as with the emulated SID |
 | Socket volume | the chip's level; 0 dB is the normal one. If it is too loud beside the TED, turn it down here |
 
@@ -57,8 +58,10 @@ You do not set the voltage. The core looks at the chips at every start, with the
 other chip gets 9 V, and a socket that does not play gets nothing. A 6581 that was not there at the last start stays off with the message "SID changed. Please review settings":
 check the name in the row, then choose the socket again.
 
-Sockets 1 and 2 (stereo) plays one chip on each side. With a SIDKick pico, FPGASID or ARM2SID in socket 1 and nothing found in socket 2 it plays both SIDs of that one chip. The
-settings a replacement chip has of its own stay as they are in the chip; this core has no page for them. Do not change chips while the board is on.
+Sockets 1 and 2 (stereo) plays one chip on each side. With a SIDKick pico, FPGASID or ARM2SID in socket 1 and nothing found in socket 2 it plays both SIDs of that one chip. Do not
+change chips while the board is on. After "Boot safe graphics mode" the core keeps nothing about the chips, so the next normal start may ask about a new 6581 again.
+
+Not supported: pages for a replacement chip's own settings (they stay as they are in the chip), the FM sound of the SIDKick, and the DigiBlaster together with a chip in a socket.
 
 ## ROMs
 

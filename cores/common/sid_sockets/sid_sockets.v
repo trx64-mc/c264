@@ -100,13 +100,14 @@ module sid_sockets (
     end
 
     // ---- into clk
-    (* ASYNC_REG = "TRUE" *) reg [3:0] c1 = 4'd0, c2 = 4'd0;
-    reg [3:0]  cq = 4'd0;                   // {split, detection, en}, taken when two samples agree
+    (* ASYNC_REG = "TRUE" *) reg [3:0] c1 = 4'd0, c2 = 4'd0, c3 = 4'd0;
+    reg [3:0]  cq = 4'd0;                   // {split, detection, en}, taken when two samples of the second and third stage agree
     (* ASYNC_REG = "TRUE" *) reg [2:0] go_s = 3'b000;
     always @(posedge clk) begin
         c1 <= {ctrl_r[1], ctrl_r[0], en_r};
         c2 <= c1;
-        if (c1 == c2) cq <= c2;
+        c3 <= c2;
+        if (c2 == c3) cq <= c3;
         go_s <= {go_s[1:0], go_t};
     end
     wire [1:0] en    = cq[1:0];
