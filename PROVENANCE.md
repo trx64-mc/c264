@@ -8,6 +8,7 @@
 | `cores/c264/rtl/trx/c264_sid.sv` | written here: the bus, the clock and the DAC of a SID card around `sid_core` |
 | `cores/common/sid_sockets/`, `cores/c264/app/lib/sid_sockets.*` | the board's SID sockets, written here after TRX64 Ultimate (GPL-3.0-or-later): the bus cycle of its `slot_port.v`, the mix of `sock_audio.v`, the detection and the supply of `u64cfg.cc` and `sid_decide.h` |
 | `cores/c264/rtl/trx/c264_sock.v` | written here: the SID card's address decoder in front of the sockets |
+| `cores/c264/rtl/trx/c264_iec_dly.v` | written here: a real 1541's reaction time between the serial bus and the built-in drive |
 | `tools/vendor_c16nano.sh` | the core's generators and helpers, same paths, same commit |
 | `ci/`, `.github/`, `tools/` (the rest), `tests/`, `runners/`, `vivado/`, `docs/upstream/` | [trx64-mc/core-example](https://github.com/trx64-mc/core-example) `ab7db40`, changed to build from this repository's own files; a folder with a `FROM` names its older source |
 | `contract/` | the port list of the host top from [trx64-mc/sdk-foundation](https://github.com/trx64-mc/sdk-foundation) |
