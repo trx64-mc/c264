@@ -158,7 +158,8 @@ def disk(img):
     ident = img[(17 * 21) * 256 + 0xA2:][:2]
     for t in range(1, 36):
         zone = 0 if t < 18 else 1 if t < 25 else 2 if t < 31 else 3
-        n, size, bit = [(21, 7692, 325), (19, 7142, 350), (18, 6666, 375), (17, 6250, 400)][zone]
+        n, size = [(21, 7692), (19, 7142), (18, 6666), (17, 6250)][zone]
+        bit = 5000000 // size                   # as the app's d1541_drive.cc: 100 MHz / 20 over the bytes of a track
         trk = bytearray()
         for s in range(n):
             sec, pos = img[pos:pos + 256], pos + 256
@@ -173,8 +174,9 @@ def disk(img):
         off = TRACKS + (t - 1) * 0x2000
         mem[off] = bytes(trk)
         for k, v in ((0, BASE + off), (4, (size - 1) | bit << 16)):
-            for i in range(4):
-                regs.append((0x1000 + (t - 1) * 16 + k + i, v >> (8 * i) & 255))      # a half track is a step: track t = 2(t-1)
+            for half in (0, 8):                 # the parameters go by half tracks: track t is 2(t-1); the half track after it gets the same
+                for i in range(4):
+                    regs.append((0x1000 + (t - 1) * 16 + half + k + i, v >> (8 * i) & 255))
     return mem, regs
 
 

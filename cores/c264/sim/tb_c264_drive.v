@@ -211,7 +211,7 @@ module tb_c264_drive;
         // ---- the viewer
         if (!$value$plusargs("MS=%d", ms)) ms = 20000;
         if (!$value$plusargs("SHOT=%d", shot)) shot = 1000;
-        #(1600 * 1000000.0);
+        #(2800 * 1000000.0);                        // the drive's own test of RAM and ROM takes longer than the 264's start
         for (i = 0; i < 65536; i = i + 1) prg[i] = 9'h1FF;
         if ($value$plusargs("PRG=%s", f)) $readmemh(f, prg);
         for (i = 0; i < 65536 && prg[i] != 9'h1FF; i = i + 1) wr(16'h1001 + i, prg[i][7:0]);
@@ -221,7 +221,7 @@ module tb_c264_drive;
             #(shot * 1000000.0);
             picture(t);
             $writememh($sformatf("%0s_%06d.ram", outp, t), dut.mem.ram.mem);
-            $display("ms %0d frames %0d bus %04x data %02x drive atn %b clk %b data %b", t, dut.frames, dut.c16_addr, dut.c16_data, d_atn, d_clk, d_data);
+            $display("ms %0d frames %0d bus %04x data %02x drive at %04x atn %b clk %b data %b", t, dut.frames, dut.c16_addr, dut.c16_data, drv.drv.i_drive.i_cpu.cpu_addr[15:0], d_atn, d_clk, d_data);
             $fflush;
         end
         $finish;
