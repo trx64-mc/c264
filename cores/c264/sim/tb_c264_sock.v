@@ -112,7 +112,7 @@ module tb_c264_sock;
     endtask
 
     function near(input integer v); near = v > 32'sh0007FFC0 && v < 32'sh00080040; endfunction    // the TED's own level may move by a few steps meanwhile
-    integer s, i, sl, n, okw, okr; reg [15:0] ad; reg [7:0] q, q2; reg [2:0] want; reg signed [23:0] a0, a1;
+    integer s, i, sl, n, okw, okr; reg [15:0] ad; reg [7:0] q, r2; reg [2:0] want; reg signed [23:0] a0, a1;
     initial begin
         #200; sys_rst = 0;
         // the monitor at $E000: SEI, LDX #$FF, TXS, LDA #0, STA $0400; wait for $0400, JSR $0500, clear it. The rest of the array is $EA
@@ -163,9 +163,9 @@ module tb_c264_sock;
             probe(16'hD418, 8'h22); okw = okw && got == 3'b001;
             probe(16'hFE98, 8'h23); okw = okw && got == (s[0] ? 3'b000 : want);
             probe(16'hD438, 8'h24); okw = okw && got == (s[0] ? want : 3'b000);
-            cw(16'hFD58, 8'h25); if (!s[0]) cw(16'hFE98, 8'h26); cr(16'hFD58, q); cr(16'hFE98, q2);
+            cw(16'hFD58, 8'h25); if (!s[0]) cw(16'hFE98, 8'h26); cr(16'hFD58, q); cr(16'hFE98, r2);
             $display("     second SID %0s, %0s", s[0] ? "$D420" : "$FE80", s[1] ? "the dual chip's" : "socket 2");
-            check(okw && q == 8'h25 && q2 == (s[0] ? 8'hFF : 8'h26), "S4 stereo: each SID at its address, reads too");
+            check(okw && q == 8'h25 && r2 == (s[0] ? 8'hFF : 8'h26), "S4 stereo: each SID at its address, reads too");
         end
         cwr(17'h0B5, 8'h00);
 

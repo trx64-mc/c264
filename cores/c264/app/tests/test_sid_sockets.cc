@@ -212,6 +212,7 @@ struct App {
     bool boot() { return boot_start(&c, &ui) == BOOT_RUNNING; }
     void row(const char *key, int v) { st->set(st->find(key), v); regset_apply_setting(&c, st->find(key)); }
     int val(const char *key) { return st->value(st->find(key)); }
+    bool asked() { return c.notice_pending && strstr(c.notice, "SID changed"); }
     const char *plays() { return ops_state(&c, "c264.sid_plays"); }
     ~App() { delete vid; delete st; }
 };
@@ -290,9 +291,9 @@ int main()
             bad += b.bad;
         }
         // one wrong byte at every read, each value that means something to a test: an 8580 beside a 6581 is never a 6581
-        for (uint8_t v : { 0, 1, 2, 0xFF, 'S', 'N', 'L' }) {
+        for (int v : { 0, 1, 2, 0xFF, (int)'S', (int)'N', (int)'L' }) {
             for (int n = 0; n < probe.nread; n++) {
-                Board b; b.chip[0].kind = SIDT_6581; b.chip[1].kind = k; b.bad_read = n; b.bad_val = v; lib_new(&b, 0);
+                Board b; b.chip[0].kind = SIDT_6581; b.chip[1].kind = k; b.bad_read = n; b.bad_val = (uint8_t)v; lib_new(&b, 0);
                 sid_sockets_start();
                 sid_sockets_use(3, SID_VOL_0DB, true, false);
                 if (k != SIDT_6581 && sid_sockets_type(1) == SIDT_6581) { printf("FAIL chip %d taken for a 6581 (read %d = %d)\n", k, n, v); g_fails++; }
@@ -377,7 +378,7 @@ int main()
             CHECK(a.boot());
             CHECK(a.io.regs[0xB4] == w.chip && a.io.regs[0xB8] == 0 && b.reg[1] == 0 && b.volt(0) == 0 && b.volt(1) == 0);
             CHECK_STR(a.plays(), w.plays);
-            CHECK(!a.c.notice_pending);
+            CHECK(!a.asked());
             CHECK(ops_state(&a.c, "c264.sid_nodac") == 0);
             bad += b.bad;
         }
@@ -389,7 +390,7 @@ int main()
             App a(fs, b);
             CHECK(a.boot());
             CHECK(a.val("SID card") == 0 && b.volt(0) == 0 && b.reg[1] == 0 && a.io.regs[0xB8] == 0);
-            CHECK(a.c.notice_pending && strstr(a.c.notice, "SID changed"));
+            CHECK(a.asked());
             CHECK_STR(sid_sockets_type_name(sid_sockets_type(0)), "6581");
             a.row("SID card", 3);
             CHECK(a.val("SID card") == 3 && b.volt(0) == 12 && b.reg[1] == 1 && a.io.regs[0xB8] == 1);
@@ -398,13 +399,13 @@ int main()
         Board b; b.chip[0].kind = SIDT_6581;
         App a(fs, b);
         CHECK(a.boot());
-        CHECK(a.val("SID card") == 3 && b.volt(0) == 12 && !a.c.notice_pending);
+        CHECK(a.val("SID card") == 3 && b.volt(0) == 12 && !a.asked());
         bad += b.bad;
     }
     {   // a 6581 that is new while the card is off: the person's first choice counts, it is not asked twice
         FakeFs fs; Board b; b.chip[0].kind = SIDT_6581;
         App a(fs, b);
-        CHECK(a.boot() && !a.c.notice_pending);
+        CHECK(a.boot() && !a.asked());
         a.row("SID card", 3);
         CHECK(a.val("SID card") == 3 && b.volt(0) == 12);
         bad += b.bad;

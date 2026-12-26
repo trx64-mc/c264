@@ -37,7 +37,7 @@ module tb_sid_sockets;
     always @(negedge phi2) begin t_f = $realtime; if (t_f - t_r < hi_min) hi_min = t_f - t_r; if (t_f - t_r > hi_max) hi_max = t_f - t_r; end
     // the cycles between the saw's start and the two reads of OSC3
     integer n_saw = 0, gap [0:1], ng = 0;
-    always @(negedge sid1) if (!rw && addr[4:0] == 5'h12 && bus == 8'h24) begin n_saw = np; ng = 0; end
+    always @(posedge sid1) if (!rw && addr[4:0] == 5'h12 && bus == 8'h24) begin n_saw = np; ng = 0; end
                            else if (rw && addr[4:0] == 5'h1B && ng < 2) begin gap[ng] = np - n_saw; ng = ng + 1; end
 
     task rate(input [23:0] i, input integer lo, input integer hi, input [8*60-1:0] w);
@@ -123,7 +123,7 @@ module tb_sid_sockets;
         check(!rst_o && c1.r[24] == 0, "S9 and the chip is silent");
         req = 1; req_sel = 1; req_we = 0; @(posedge clk); #1 req = 0; rst = 1; @(posedge clk); #1; @(posedge clk); #1; check(!wait_o, "S9 a reset ends a waiting read"); rst = 0; #60000;
         cpu_rst = 1; #1000 cpu_rst = 0; #60000; n = np; #5000; crd(1, q); check(q == 0 && gains == 0 && np == n && sid1 && sid2, "S6 the application's reset switches the sockets off");
-        check(port.errs == 0, "S1 no driver against another, DIR turned with OE off, selects inside PHI2 with a standing address");
+        check(port.errs == 0, "S1 no driver against another, DIR turned with OE off, selects inside PHI2");
         if (fails == 0) $display("PASS tb_sid_sockets"); else $display("FAILED tb_sid_sockets: %0d", fails);
         $finish;
     end
