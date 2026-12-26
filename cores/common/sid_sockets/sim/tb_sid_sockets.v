@@ -64,6 +64,7 @@ module tb_sid_sockets;
         end
     endtask
 
+    reg rd_a = 1'b0; always @(negedge clk) if (!sid1 && rw) rd_a = sid_a;      // the split line while a read's select is low
     integer i, n, w0; reg [7:0] q; reg [47:0] v; reg ok; realtime t0;
     initial begin
         #200 cpu_rst = 0; rst = 0; #1000;
@@ -109,6 +110,8 @@ module tb_sid_sockets;
         check(sid_a == 0, "S4 without the split the line is low");
         cwr(2, 2); #3000; check(sid_a == 1, "S4 with it the line rests high");
         mwr(1, 0, 24, 8'h61); mwr(1, 1, 24, 8'h62); #4000; check(c1.r[24] == 8'h61 && c1.r[56] == 8'h62, "S4 the dual chip's two SIDs");
+        ok = 1; for (i = 0; i < 4; i = i + 1) begin mrd(1, i[0], 24, q); if (q != (i[0] ? 8'h62 : 8'h61) || rd_a != i[0]) ok = 0; end
+        check(ok, "S4 and a read has the line of its SID, high for the second, low for the first");
         cwr(2, 0);
 
         // ---- S3 the rates

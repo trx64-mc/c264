@@ -164,7 +164,7 @@ module tb_c264_sock;
             probe(16'hFE98, 8'h23); okw = okw && got == (s[0] ? 3'b000 : want);
             probe(16'hD438, 8'h24); okw = okw && got == (s[0] ? want : 3'b000);
             cw(16'hFD58, 8'h25); if (!s[0]) cw(16'hFE98, 8'h26); cr(16'hFD58, q); cr(16'hFE98, r2);
-            $display("     second SID %0s, %0s", s[0] ? "$D420" : "$FE80", s[1] ? "the dual chip's" : "socket 2");
+            $display("     second SID %0s, %0s: reads %h %h", s[0] ? "$D420" : "$FE80", s[1] ? "the dual chip's" : "socket 2", q, r2);
             check(okw && q == 8'h25 && r2 == (s[0] ? 8'hFF : 8'h26), "S4 stereo: each SID at its address, reads too");
         end
         cwr(17'h0B5, 8'h00);
