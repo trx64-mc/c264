@@ -27,6 +27,7 @@
 #define C264_SID_ADDR   C264_OFS(DRV_c264_sid_addr_ADDR)                  // b1:0: 0 $FD40 and $FE80, 1 $FD40, 2 $FE80, 3 both and writes at $D400
 #define C264_SID_CLOCK  C264_OFS(DRV_c264_sid_clock_ADDR)                 // b0: 0 the machine's single clock, 1 the C64's
 #define C264_SID_DIGI   C264_OFS(DRV_c264_sid_digi_ADDR)                  // b0: the DigiBlaster's DAC at register $1E
+#define C264_SID_SOCK   C264_OFS(DRV_c264_sock_route_ADDR)                // the SID in a socket: b1:0 socket 1 / 2, b2 a second SID, b3 it is socket 1's dual chip, b4 its address
 #define C264_FB_LATEST  C264_OFS(DRV_c264_video_fb_latest_ADDR)           // b7 valid, b1:0 the buffer of the newest complete frame
 #define C264_FRAME_SEQ  C264_OFS(DRV_c264_video_frame_seq_ADDR)
 #define C264_FB_BASE    C264_OFS(DRV_c264_video_fb_base_ADDR)             // 32 bit, DDR2 byte address of buffer 0

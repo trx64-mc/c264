@@ -1,0 +1,329 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The SID chips in the board's sockets (sid_sockets.h). The order and the byte sequences are trx64u's u64cfg.cc (its line numbers in software/trx64u/base): the start
+// sid_types_detect :1250, detect_sids :1175, detect_fpgasid :679, detect_remakes :713, detect_osc3 :754, detect_dukestah :1156, the supply write_sid_sockets :1306. There
+// the chips are reached through the C64's memory; here through the sequencer of sid_sockets.v, whose accesses are consecutive SID cycles by construction.
+// Stricter than there: the supplies are switched off before the detection (the application's start did it already), and a socket without a chip is never supplied.
+#include "sid_sockets.h"
+#include "libapi.h"
+#include "libfmt.h"
+#include "drvtab.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static const LibApi *g_api;
+static bool g_done, g_ok;                                          // the detection ran; it ran to its end
+static int g_type[2];
+static bool g_new[2];
+static int g_state[2];                                             // the supply that is set now (SID_SOCKET_*)
+static bool g_bad;                                                 // a sequence did not end
+
+const char *const sid_vol_names[SID_VOL_N] = {
+    "Off", "-42 dB", "-36 dB", "-30 dB", "-27 dB", "-24 dB", "-18 dB", "-17 dB", "-16 dB", "-15 dB", "-14 dB", "-13 dB", "-12 dB", "-11 dB", "-10 dB", "-9 dB",
+    "-8 dB", "-7 dB", "-6 dB", "-5 dB", "-4 dB", "-3 dB", "-2 dB", "-1 dB", "0 dB", "+1 dB", "+2 dB", "+3 dB", "+4 dB", "+5 dB", "+6 dB" };
+static const uint8_t vol_gain[SID_VOL_N] = {                       // u64cfg.cc :379
+    0x00, 0x01, 0x02, 0x04, 0x06, 0x08, 0x10, 0x12, 0x14, 0x17, 0x1a, 0x1d, 0x20, 0x24, 0x28, 0x2d,
+    0x33, 0x39, 0x40, 0x48, 0x51, 0x5b, 0x66, 0x72, 0x80, 0x90, 0xa1, 0xb5, 0xcb, 0xe4, 0xff };
+static const char *const type_names[SIDT_N] = { "None", "6581", "8580", "FPGASID", "SwinSID Ultimate", "ARMSID", "ARM2SID", "SidFx", "FPGASID Dukestah", "PDsid",
+                                                "SIDKick (Teensy)", "SIDKick Pico" };
+
+const char *sid_sockets_type_name(int type) { return type >= 0 && type < SIDT_N ? type_names[type] : "?"; }
+int sid_sockets_type(int s) { return s == 0 || s == 1 ? g_type[s] : 0; }
+bool sid_sockets_dual(int s)
+{
+    int t = sid_sockets_type(s);
+    return t == SIDT_FPGASID || t == SIDT_ARM2SID || t == SIDT_KICK || t == SIDT_KICK_PICO;
+}
+bool sid_sockets_new_6581(unsigned mask)
+{
+    bool r = ((mask & 1) && g_new[0]) || ((mask & 2) && g_new[1]);
+    g_new[0] = g_new[1] = false;
+    return r;
+}
+
+static void logf2(const char *fmt, int a, int b)
+{
+    char t[96];
+    snprintf(t, sizeof(t), fmt, a, b);
+    g_api->log(t);
+}
+static void wait_ms(uint32_t ms) { g_api->sys->sleep_ms(ms); }
+static void delay_us(uint32_t us)
+{
+    if (SVC_HAS(g_api->sys, delay_us)) {
+        g_api->sys->delay_us(us);
+    }
+}
+
+// ---- accesses to the chips: up to 16 in consecutive SID cycles
+struct Acc { uint8_t op, data; };                                  // op: b7 read, b5 socket, b4:0 register
+static void seq(const Acc *a, int n, uint8_t *out)
+{
+    if (g_bad || n < 1 || n > 16) {
+        return;
+    }
+    DRV_sid_sockets_ptr_WR(0);
+    for (int i = 0; i < n; i++) {
+        DRV_sid_sockets_op_WR(a[i].op);
+        DRV_sid_sockets_data_WR(a[i].data);
+    }
+    DRV_sid_sockets_seq_WR((uint8_t)(n - 1));
+    int t = 0;
+    while (DRV_sid_sockets_seq_RD() & 0x80) {
+        delay_us(10);
+        if (++t > 2000) {
+            g_bad = true;
+            return;
+        }
+    }
+    for (int i = 0; i < n; i++) {
+        if (a[i].op & 0x80) {
+            DRV_sid_sockets_ptr_WR((uint8_t)i);
+            *out++ = DRV_sid_sockets_data_RD();
+        }
+    }
+}
+static uint8_t sr_rd(int s, int r)
+{
+    Acc a = { (uint8_t)(0x80 | (s << 5) | r), 0 };
+    uint8_t v = 0xFF;
+    seq(&a, 1, &v);
+    return v;
+}
+static void sr_wr(int s, int r, uint8_t v)
+{
+    Acc a = { (uint8_t)((s << 5) | r), v };
+    seq(&a, 1, 0);
+}
+
+static int detect_fpgasid(int s)
+{
+    sr_wr(s, 25, 0xEE);
+    sr_wr(s, 26, 0xAB);
+    uint8_t id1 = sr_rd(s, 0), id2 = sr_rd(s, 1);
+    sr_wr(s, 25, 0x00);
+    sr_wr(s, 26, 0x00);
+    return id1 == 0x1D && id2 == 0xF5 ? SIDT_FPGASID : 0;
+}
+
+static int detect_remakes(int s)
+{
+    sr_wr(s, 29, 'S'); delay_us(10);
+    sr_wr(s, 30, 'I'); delay_us(10);
+    sr_wr(s, 31, 'D'); delay_us(10);
+    wait_ms(10);
+    uint8_t id1 = sr_rd(s, 27); delay_us(10);
+    uint8_t id2 = sr_rd(s, 28); delay_us(10);
+    if (id1 == 'S' && id2 == 'W') {
+        sr_wr(s, 29, 0);
+        return SIDT_SWINSID;
+    }
+    if (id1 == 'N' && id2 == 'O') {
+        sr_wr(s, 31, 'I'); delay_us(10);
+        sr_wr(s, 30, 'I'); delay_us(10);
+        wait_ms(10);
+        uint8_t l = sr_rd(s, 27); delay_us(10);
+        sr_wr(s, 29, 0); delay_us(10);
+        return l == 'L' || l == 'R' ? SIDT_ARM2SID : SIDT_ARMSID;
+    }
+    sr_wr(s, 29, 'P'); delay_us(10);
+    sr_wr(s, 30, 'D'); delay_us(10);
+    if (sr_rd(s, 30) == 'S') {
+        return SIDT_PDSID;
+    }
+    uint8_t v[32];
+    sr_wr(s, 0x1f, 0xff);
+    for (int i = 0; i < 32; i++) {
+        sr_wr(s, 0x1e, (uint8_t)(224 + i));
+        v[i] = sr_rd(s, 0x1d);
+    }
+    sr_wr(s, 0x1f, 0xfd);
+    static const uint8_t pico[] = { 0x53, 0x4b, 0x10, 0x09, 0x03, 0x0f };
+    static const uint8_t teen[] = { 0x53, 0x49, 0x44, 0x4b, 0x09, 0x03, 0x0b };
+    if (!memcmp(v, pico, sizeof(pico))) {
+        return SIDT_KICK_PICO;
+    }
+    return !memcmp(v, teen, sizeof(teen)) ? SIDT_KICK : 0;
+}
+
+// The test of a real SID: voice 3's saw read four and nine cycles after its start (6581: 1, 2; 8580: 0, 2). It needs no supply but the board's 5 V.
+static int detect_osc3(int s)
+{
+    uint8_t b = (uint8_t)(s << 5), p[32], r[2];
+    const Acc a[12] = { { (uint8_t)(b | 0x12), 0x48 }, { (uint8_t)(b | 0x0F), 0x48 }, { (uint8_t)(b | 0x12), 0x24 }, { (uint8_t)(b | 0x1F), 0 }, { (uint8_t)(b | 0x1F), 0 },
+                        { (uint8_t)(b | 0x1F), 0 }, { (uint8_t)(b | 0x9B), 0 }, { (uint8_t)(b | 0x1F), 0 }, { (uint8_t)(b | 0x1F), 0 }, { (uint8_t)(b | 0x1F), 0 },
+                        { (uint8_t)(b | 0x1F), 0 }, { (uint8_t)(b | 0x9B), 0 } };
+    for (int x = 0; x < 16; x++) {
+        r[0] = r[1] = 0xFF;
+        seq(a, 12, r);
+        p[x] = r[0];
+        p[16 + x] = r[1];
+    }
+    return sid_osc3_type(p);
+}
+
+// Socket 2's lines on SID 2 of the FPGASID in socket 1. trx64u writes the settings of its FPGASID page afterwards; here the three registers get back what they held.
+static bool detect_dukestah(void)
+{
+    sr_wr(0, 25, 0x81); sr_wr(0, 26, 0x65);
+    uint8_t m = sr_rd(0, 30), b1 = sr_rd(0, 28);
+    sr_wr(0, 30, 4);
+    sr_wr(0, 25, 0x82); sr_wr(0, 26, 0x65);
+    uint8_t b2 = sr_rd(0, 28);
+    sr_wr(0, 28, 3);
+    sr_wr(0, 25, 0x81); sr_wr(0, 26, 0x65);
+    sr_wr(0, 28, 5);
+    sr_wr(1, 28, 13);
+    sr_wr(0, 25, 0x82); sr_wr(0, 26, 0x65);
+    bool is = (sr_rd(0, 28) & 15) == 13;
+    sr_wr(0, 28, b2);
+    sr_wr(0, 25, 0x81); sr_wr(0, 26, 0x65);
+    sr_wr(0, 28, b1);
+    sr_wr(0, 30, m);
+    sr_wr(0, 25, 0x00); sr_wr(0, 26, 0x00);
+    return is;
+}
+
+static void detect(int t[2])
+{
+    for (int s = 0; s < 2; s++) {
+        t[s] = detect_fpgasid(s);
+    }
+    if (!t[0] || !t[1]) {
+        wait_ms(100);
+        for (int s = 0; s < 2; s++) {
+            if (!t[s]) {
+                t[s] = detect_remakes(s);
+            }
+        }
+    }
+    for (int k = 0; k < 3 && (!t[0] || !t[1]); k++) {
+        for (int s = 0; s < 2; s++) {
+            if (!t[s]) {
+                t[s] = detect_osc3(s);
+            }
+        }
+    }
+    if (t[0] == SIDT_FPGASID && !t[1] && detect_dukestah()) {
+        t[0] = t[1] = SIDT_DUKESTAH;
+    }
+}
+
+static bool supply(int s, const SidSupply &u)
+{
+    for (int k = 0; k < 3; k++) {
+        if (g_api->board->sid_socket(s, u.state, u.shunt, u.caps) == 0) {
+            g_state[s] = u.state;
+            return true;
+        }
+        wait_ms(10);                                               // -2: the keyboard scan holds the bus
+    }
+    logf2("[sid] socket %d: the board refused the supply %d", s + 1, u.state);
+    return false;
+}
+
+static const char *const store_key = "Pad SID sockets";           // the settings keep only extras named "Pad ", of at most 23 characters
+
+void sid_sockets_start(void)
+{
+    if (g_done || !g_api || !g_api->board || !g_api->sys) {
+        return;
+    }
+    if (g_api->ctx && (g_api->ctx->state() & (CTX_STARTED | CTX_FROZEN))) {
+        return;                                                    // never beside a running machine; the types stay None
+    }
+    g_done = true;
+    DRV_sid_sockets_en_WR(0);
+    const SidSupply off = sid_supply(SIDT_NONE, false);
+    bool safe = supply(0, off);
+    safe = supply(1, off) && safe;
+    if (!safe || DRV_sid_sockets_ident_RD() != 0x53) {
+        g_api->log("[sid] no detection: the sockets stay off");
+        return;
+    }
+    DRV_port_lock_release_WR(1);
+    DRV_sid_sockets_ctrl_WR(1);
+    wait_ms(1);
+    int t[2] = { 0, 0 };
+    detect(t);
+    DRV_sid_sockets_ctrl_WR(0);
+    DRV_port_lock_release_WR(0);
+    if (g_bad) {
+        g_api->log("[sid] the detection did not end: the sockets stay off");
+        return;
+    }
+    g_ok = true;
+    logf2("[sid] socket 1 = %d, socket 2 = %d", t[0], t[1]);
+    int old[2] = { 0, 0 };
+    char v[24] = "";
+    if (g_api->settings && g_api->settings->extra_get(store_key, v, sizeof(v))) {
+        char *e = 0;
+        old[0] = (int)strtol(v, &e, 10);
+        old[1] = e && *e == ' ' ? (int)strtol(e + 1, 0, 10) : 0;
+    }
+    for (int s = 0; s < 2; s++) {
+        g_type[s] = t[s];
+        g_new[s] = t[s] == SIDT_6581 && old[s] != SIDT_6581;
+    }
+    if (g_api->settings && (old[0] != t[0] || old[1] != t[1])) {
+        snprintf(v, sizeof(v), "%d %d", t[0], t[1]);
+        g_api->settings->extra_set(store_key, v);
+    }
+}
+
+unsigned sid_sockets_use(unsigned want, int vol, bool stereo, bool split)
+{
+    if (!g_ok) {
+        return 0;
+    }
+    unsigned on = 0, now = DRV_sid_sockets_en_RD() & 3u;
+    for (int s = 0; s < 2; s++) {
+        if ((want & (1u << s)) && g_type[s] != SIDT_NONE) {
+            on |= 1u << s;
+        }
+    }
+    if (now & ~on) {
+        DRV_sid_sockets_en_WR((uint8_t)(now & on));
+    }
+    for (int s = 0; s < 2; s++) {
+        SidSupply u = sid_supply(g_type[s], (on >> s) & 1);
+        if (g_state[s] != u.state && !supply(s, u)) {
+            on &= ~(1u << s);
+        }
+    }
+    uint32_t g = vol_gain[vol >= 0 && vol < SID_VOL_N ? vol : SID_VOL_0DB];
+    // One chip: both ADC channels on both sides, so it is heard whichever channel its socket has. Stereo: trx64u's defaults Left 3 and Right 3 (u64cfg.cc mixer_side)
+    uint32_t a = stereo ? (g * 0x80u * 243u + (1u << 14)) >> 15 : g, b = stereo ? (g * 0x80u * 79u + (1u << 14)) >> 15 : g;
+    DRV_sid_sockets_gain_s1r_WR((uint8_t)a);
+    DRV_sid_sockets_gain_s1l_WR((uint8_t)b);
+    DRV_sid_sockets_gain_s2r_WR((uint8_t)b);
+    DRV_sid_sockets_gain_s2l_WR((uint8_t)a);
+    DRV_sid_sockets_ctrl_WR(split ? 2 : 0);
+    DRV_port_lock_release_WR(on ? 1 : 0);                          // locked: the port's RESET is low, so a chip that nobody plays is silent
+    DRV_sid_sockets_en_WR((uint8_t)on);
+    return on;
+}
+
+static const char *state_s1(CoreCtx *) { return sid_sockets_type_name(g_type[0]); }
+static const char *state_s2(CoreCtx *) { return sid_sockets_type_name(g_type[1]); }
+static const LibStateDecl states[] = { { "sid.socket1", state_s1 }, { "sid.socket2", state_s2 } };
+
+extern "C" int sid_sockets_register(const LibApi *api, LibRecord *out)
+{
+    if (api->abi_major != U2A_ABI_MAJOR) {
+        return 1;
+    }
+    g_api = api;
+    out->states = states;
+    out->nstates = 2;
+    return 0;
+}
+
+#ifdef SID_SOCKETS_TEST
+void sid_sockets_test_reset(void)
+{
+    g_api = 0;
+    g_done = g_ok = g_bad = false;
+    for (int s = 0; s < 2; s++) { g_type[s] = 0; g_new[s] = false; g_state[s] = SID_SOCKET_OFF; }
+}
+#endif

@@ -210,6 +210,93 @@ size = 0x04
   width = 8
   dir = "rw"
 
+# 0B8: the SID in one of the board's sockets in place of the emulated one (c264_sock.v): b1:0 0 none, 1 socket 1, 2 socket 2; b2 a second SID, b3 it is the dual chip's in socket 1, b4 its address
+[[block]]
+name = "c264_sock"
+module = "c264_regs"
+owner = "core"
+address = 0x101A00B8
+size = 0x01
+  [[block.property]]
+  name = "route"
+  offset = 0x0
+  width = 8
+  dir = "rw"
+# 0D0-0DB: the bus of the SID sockets (cores/common/sid_sockets/sid_sockets.v, its registers behind c264_regs)
+[[block]]
+name = "sid_sockets"
+module = "sid_sockets"
+owner = "core"
+address = 0x101A00D0
+size = 0x0C
+  [[block.property]]
+  name = "ident"
+  offset = 0x0
+  width = 8
+  dir = "r"
+  [[block.property]]
+  name = "en"
+  offset = 0x1
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "ctrl"
+  offset = 0x2
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "seq"
+  offset = 0x3
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "ptr"
+  offset = 0x4
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "op"
+  offset = 0x5
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "data"
+  offset = 0x6
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "gain_s1r"
+  offset = 0x8
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "gain_s1l"
+  offset = 0x9
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "gain_s2r"
+  offset = 0xA
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "gain_s2l"
+  offset = 0xB
+  width = 8
+  dir = "rw"
+# the lock of the expansion port in the core's top.v (T135 D6): b0 1 releases the port's lines; 0 after every reset: RESET low, the buffers off
+[[block]]
+name = "port_lock"
+module = "ultimate_sys"
+owner = "core"
+address = 0x10060621
+size = 0x01
+  [[block.property]]
+  name = "release"
+  offset = 0x0
+  width = 8
+  dir = "rw"
+
 # 0C0-0CB: the picture's frame buffers. fb_latest b7 valid, b1:0 the newest complete frame's buffer; fb_overruns lines that could not be handed to the DDR2 side in time; fb_base and fb_stride have the
 # reset values of base_r and stride_r in c264_regs.v (four buffers of 384 x 288 RGB565, 1 MB apart)
 [[block]]

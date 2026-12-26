@@ -10,6 +10,7 @@
 #include "memops.h"
 #include "boot.h"
 #include "c264_regs.h"
+#include "sid_sockets.h"
 #include "cbm_run.h"
 #include "cbm1541.h"
 #include "d1541_drive.h"
@@ -31,6 +32,7 @@ struct C264State {
     uint8_t ntsc;                                       // the setting System Mode (1 = NTSC)
     uint8_t have_k, have_nk;                            // supplied: the PAL / the NTSC KERNAL
     uint8_t kernal_applied;
+    uint8_t sid_card, sid_2nd, sid_vol, sid_route;      // the settings of the SID card; what SID_SOCK holds
     uint8_t kernal[C264_ROM_BYTES], nkernal[C264_ROM_BYTES];
 };
 
@@ -39,6 +41,7 @@ static C264State *c264_state(CoreCtx *c)
     if (!c->state) {
         c->state = new C264State();
         memset(c->state, 0, sizeof(C264State));
+        ((C264State *)c->state)->sid_vol = SID_VOL_0DB;
     }
     return (C264State *)c->state;
 }
@@ -76,24 +79,85 @@ static const char *const dset_names[] = { "Off (file only)", "External datasette
 static const uint8_t dset_bytes[2] = { 0x00, 0x13 };
 static const RegBind b_dset = { C264_TAPE_PIN, 0, 0x13, dset_bytes };
 // T369: the SID card (reDIP-SID in c264_sid.sv), off by default; the four rows act at once
-static const char *const sid_names[]     = { "Off", "6581", "8580" };
+// A SID in one of the board's sockets in place of the emulated one (sid_sockets.cc finds the chips and sets their supply). SID card: 0 Off, 1 6581, 2 8580 (the reDIP-SID), 3 socket 1,
+// 4 socket 2, 5 both: the second SID is socket 2's chip, or the second half of a dual chip in socket 1.
+#define KEY_SID "SID card"
+static const char *const sid_names[]     = { "Off", "6581", "8580", "Socket 1", "Socket 2", "Sockets 1 and 2 (stereo)" };
+static const char *const sid2nd_names[]  = { "$FE80", "$D420" };
+static int sid_apply(CoreCtx *c)
+{
+    C264State *st = c264_state(c);
+    sid_sockets_start();
+    unsigned want = st->sid_card == 3 ? 1u : st->sid_card == 4 ? 2u : st->sid_card == 5 ? 3u : 0u;
+    if (want && sid_sockets_new_6581(want)) {               // trx64u's rule: a 6581 that was not there before stays without its 12 V until the person has chosen it
+        int ix = c->settings ? c->settings->find(KEY_SID) : -1;
+        if (ix >= 0) {
+            c->settings->set(ix, 0);
+        }
+        st->sid_card = 0;
+        want = 0;
+        snprintf(c->notice, sizeof(c->notice), "SID changed. Please review settings");
+        c->notice_pending = true;
+    }
+    bool dual = st->sid_card == 5 && sid_sockets_dual(0) && sid_sockets_type(1) == SIDT_NONE;
+    c->io->wr(C264_SID_SOCK, 0);
+    c->io->wr(C264_SID_CHIP, (uint8_t)(st->sid_card <= 2 ? st->sid_card : 0));
+    unsigned on = sid_sockets_use(want, st->sid_vol, st->sid_card == 5, dual);
+    uint8_t route = (on & 1) ? 1 : (on & 2) ? 2 : 0;
+    if (st->sid_card == 5 && (on & 1) && (dual || (on & 2))) {
+        route = (uint8_t)(1 | 4 | (dual ? 8 : 0) | (st->sid_2nd ? 16 : 0));
+    }
+    c->io->wr(C264_SID_SOCK, route);
+    st->sid_route = route;
+    return OPE_OK;
+}
+static int op_set_sid(CoreCtx *c, const OpArgs &a, OpOut &) { c264_state(c)->sid_card = (uint8_t)a.i(0); return sid_apply(c); }
+static int op_set_sid2nd(CoreCtx *c, const OpArgs &a, OpOut &) { c264_state(c)->sid_2nd = (uint8_t)a.i(0); return sid_apply(c); }
+static int op_set_sidvol(CoreCtx *c, const OpArgs &a, OpOut &) { c264_state(c)->sid_vol = (uint8_t)a.i(0); return sid_apply(c); }
+static const ArgSpec sid_arg[] = { ARG_INT("value", 0, 5) };
+static const ArgSpec sid2nd_arg[] = { ARG_INT("value", 0, 1) };
+static const ArgSpec sidvol_arg[] = { ARG_INT("value", 0, SID_VOL_N - 1) };
+static const char *sid_two(CoreCtx *c) { return c264_state(c)->sid_card == 5 ? "yes" : 0; }
+static const char *sid_sock(CoreCtx *c) { return c264_state(c)->sid_card >= 3 ? "yes" : 0; }
+static const char *sid_nodac(CoreCtx *c) { return c264_state(c)->sid_card >= 3 ? "Not with a SID in a socket" : 0; }
+static const char *sid_plays(CoreCtx *c)
+{
+    static char t[72];
+    C264State *st = c264_state(c);
+    const char *n1 = sid_sockets_type_name(sid_sockets_type(0)), *n2 = sid_sockets_type_name(sid_sockets_type(1));
+    if (st->sid_card < 3) {
+        return st->sid_card == 0 ? "Off" : st->sid_card == 1 ? "reDIP:SID, 6581" : "reDIP:SID, 8580";
+    }
+    if (!st->sid_route) {
+        return st->sid_card == 5 ? "Nothing: no SID in the sockets" : st->sid_card == 3 ? "Nothing: no SID in socket 1" : "Nothing: no SID in socket 2";
+    }
+    if (st->sid_route & 8) {
+        snprintf(t, sizeof(t), "Both SIDs of the %s", n1);
+    } else if (st->sid_route & 4) {
+        snprintf(t, sizeof(t), "%s and %s", n1, n2);
+    } else {
+        snprintf(t, sizeof(t), "%s in socket %d", (st->sid_route & 3) == 1 ? n1 : n2, st->sid_route & 3);
+    }
+    return t;
+}
 static const char *const sidadr_names[]  = { "$FD40 and $FE80", "$FD40", "$FE80", "$D400, $FD40, $FE80" };
 static const char *const sidclk_names[]  = { "Plus/4", "C64" };
 static const char *const digi_names[]    = { "Off", "On" };
-static const RegBind b_sid     = { C264_SID_CHIP, 0, 3, 0 };
 static const RegBind b_sidadr  = { C264_SID_ADDR, 0, 3, 0 };
 static const RegBind b_sidclk  = { C264_SID_CLOCK, 0, 1, 0 };
 static const RegBind b_digi    = { C264_SID_DIGI, 0, 1, 0 };
-static const Setting settings[9 + CBM1541_NSETTINGS + CBM_MODEL_NSETTINGS] = {
+static const Setting settings[11 + CBM1541_NSETTINGS + CBM_MODEL_NSETTINGS] = {
     { KEY_MODEL, model_names, 2, 1, WHEN_RESET, 0, &b_model, 0, 0, 0, 0, "Model" },
     { KEY_RAM,   ram_names,   2, 1, WHEN_RESET, 0, &b_ram, 0, 0, 0, 0, "RAM" },
     { KEY_SYSMODE, sysmode_names, 2, 0, WHEN_RESET, "c264.set_sysmode", 0, 0, 0, 0, 0, 0 },
     { KEY_JOY, joy_names, 2, 0, WHEN_RESET, 0, &b_joy, 0, "input", 0, 0, "Joystick ports" },
     { "Datasette port", dset_names, 2, 0, WHEN_LIVE, 0, &b_dset },
-    { "SID card", sid_names, 3, 0, WHEN_LIVE, 0, &b_sid, 0, "audio" },
+    { KEY_SID, sid_names, 6, 0, WHEN_LIVE, "c264.set_sid", 0, 0, "audio" },
     { "SID address", sidadr_names, 4, 0, WHEN_LIVE, 0, &b_sidadr, 0, "audio" },
+    { "Second SID address", sid2nd_names, 2, 0, WHEN_LIVE, "c264.set_sid2nd", 0, 0, "audio", 0, "c264.sid_two" },
     { "SID clock", sidclk_names, 2, 0, WHEN_LIVE, 0, &b_sidclk, 0, "audio" },
-    { "DigiBlaster", digi_names, 2, 0, WHEN_LIVE, 0, &b_digi, 0, "audio" },
+    { "DigiBlaster", digi_names, 2, 0, WHEN_LIVE, 0, &b_digi, 0, "audio", 0, 0, 0, "c264.sid_nodac" },
+    { "Socket volume", sid_vol_names, SID_VOL_N, SID_VOL_0DB, WHEN_LIVE, "c264.set_sidvol", 0, 0, "audio", 0, "c264.sid_sock" },
     CBM_MODEL_SETTING,
     CBM1541_SETTINGS,
 };
@@ -398,6 +462,13 @@ static void c264_register(OpRegistry &r)
     r.add_op("c264.cart_eject", 0, 0, op_cart_eject);
     r.add_op("c264.service", 0, 0, op_service);
     r.add_op("c264.type_script", text_arg, 1, op_type);
+    r.add_op("c264.set_sid", sid_arg, 1, op_set_sid);
+    r.add_op("c264.set_sid2nd", sid2nd_arg, 1, op_set_sid2nd);
+    r.add_op("c264.set_sidvol", sidvol_arg, 1, op_set_sidvol);
+    r.add_state("c264.sid_two", sid_two);
+    r.add_state("c264.sid_sock", sid_sock);
+    r.add_state("c264.sid_nodac", sid_nodac);
+    r.add_state("c264.sid_plays", sid_plays);
     r.add_state("c264.program", prg_name);
     r.add_state("c264.pending", prg_pending);
     r.add_state("c264.cartridge", cart_name);
@@ -417,7 +488,7 @@ const CoreDesc c264_desc = {
     "C16 Settings",
     1,
     roms, 8,
-    settings, 9 + CBM1541_NSETTINGS + CBM_MODEL_NSETTINGS,
+    settings, 11 + CBM1541_NSETTINGS + CBM_MODEL_NSETTINGS,
     tasks, 3 + CBM1541_NTASKS + CBM1571_NTASKS + CBM1581_NTASKS,
     filetypes, 3 + CBM1541_NFILETYPES + CBM1571_NFILETYPES + 1,
     media, 3,
