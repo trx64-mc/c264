@@ -268,10 +268,10 @@ int main()
         CHECK(k.reg[8] == 0 && k.reg[9] == 0);
         CHECK(sid_sockets_dual(0) && !sid_sockets_dual(1));
     }
-    {   // the Dukestah adapter: named, 9 V, and the FPGASID has its registers back
+    {   // the Dukestah adapter: named, 9 V, and the FPGASID has its settings back
         Board b; b.chip[0].kind = SIDT_FPGASID; b.adapter = true; lib_new(&b, 0); sid_sockets_start(true);
         CHECK(sid_sockets_type(0) == SIDT_DUKESTAH && sid_sockets_type(1) == SIDT_DUKESTAH);
-        CHECK(b.chip[0].r[28] == 0x31 && b.chip[0].r[30] == 0x81 && b.chip[0].b2[28] == 0x27);
+        CHECK(b.chip[0].r[28] == 0x01 && b.chip[0].r[30] == 0x81 && b.chip[0].b2[28] == 0x07);     // register 28 is a value of four bits (trx64u's fsid_bytes): the upper ones are written as 0
         CHECK_EQ(sid_sockets_use(3, SID_VOL_0DB, true, false), 3);
         CHECK(b.volt(0) == 9 && b.volt(1) == 9);
         bad += b.bad;
