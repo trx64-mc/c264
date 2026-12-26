@@ -42,6 +42,6 @@ sid="$s/reDIP-SID/gateware/sid_pkg.sv $s/muladd.sv $(ls "$s"/reDIP-SID/gateware/
 if [ ! -x "$out/obj_$tb/V$tb" ] || [ -n "$REBUILD" ]; then
   nice -n 15 verilator --binary --timing -Wno-fatal -Wno-lint -Wno-style -Wno-TIMESCALEMOD -j 2 --top-module $tb \
     -Mdir "$out/obj_$tb" --x-assign 0 --x-initial 0 $VOPTS \
-    -I"$s/reDIP-SID/gateware" $sid "$here/$tb.v" $c/trx/c264_*.v $c/src/ted.v $c/src/colors_to_rgb.v "$out/t65_synth.v" 2>&1 | tail -20
+    -I"$s/reDIP-SID/gateware" $sid "$here/$tb.v" $c/trx/c264_*.v "$root"/cores/common/sid_sockets/*.v $c/src/ted.v $c/src/colors_to_rgb.v "$out/t65_synth.v" 2>&1 | tail -20
 fi
 cd "$out" && nice -n 15 "obj_$tb/V$tb" $args | tee "$tb.log"

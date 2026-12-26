@@ -21,6 +21,7 @@ module tb_c264_pause;
         .win_port_use(), .win_port_addr(), .win_port_rom(), .win_port_we(), .win_port_wdata(), \
         .port_req(1'b0), .port_addr(16'd0), .port_rom(1'b0), .port_we(1'b0), .port_wdata(8'd0), .ram_rdata(), \
         .pix_color(), .pix_x(), .pix_y(), .audio_l(), .audio_r(), \
+        .cpu_rst(1'b0), .adc_bclk(1'b0), .adc_lrck(1'b0), .adc_sdo(1'b0), .sk_d_i(8'hFF), \
         .cw_we(1'b0), .cw_re(1'b0), .cw_addr(17'd0), .cw_wdata(8'd0), .cw_rdata(), .cw_ack(), .cw_irq(), \
         .px_we(), .px_re(), .px_rdata(8'd0), .px_ev_vsync(1'b0), .px_ev_flip(1'b0), .build(32'd0), .ddr_cal(64'd0), \
         .dbg_re(1'b0), .dbg_addr(12'd0), .j_rdata(), .j_rvalid(), \
