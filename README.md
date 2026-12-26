@@ -12,7 +12,7 @@ The 264 series with its TED, drive A as a 1541, 1571 or 1581 and the datasette p
 
 ## SID card
 
-The core has a SID card like the ReSeed (one SID, the reDIP-SID of Dag Lem) and the DAC of the DigiBlaster. It is off until you switch it on in F5, tab Audio:
+The core has a SID card like the ReSeed (one SID, the reDIP:SID of Dag Lem) and the DAC of the DigiBlaster. It is off until you switch it on in F5, tab Audio:
 
 | Row | Values |
 |---|---|
