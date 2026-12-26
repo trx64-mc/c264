@@ -18,6 +18,10 @@
 //                     4 cartridge low, 5 cartridge high
 //   0B1 CART     RW   b0 a cartridge low image is loaded, b1 a cartridge high image is loaded (the machine sees them at $FDD0 bank 1)
 //   0B2 TAPE_PIN RW   b0 MOTOR pin driven, b1 WRITE pin driven, b4 the datasette's READ and SENSE pins are the machine's inputs (reset 0 = every pin released), as PET_TAPE_PIN
+//   0B4 SID_CHIP RW   b1:0 the SID card (T369): 0 off, 1 6581, 2 8580
+//   0B5 SID_ADDR RW   b1:0 0 $FD40 and $FE80, 1 $FD40, 2 $FE80, 3 $FD40, $FE80 and writes at $D400
+//   0B6 SID_CLOCK RW  b0 0 the machine's single clock (886.7 kHz PAL), 1 the C64's (985.2 kHz PAL)
+//   0B7 SID_DIGI RW   b0 the DigiBlaster's DAC at register $1E of the SID; the four act at once
 //   0C0 FB_LATEST R   b7 valid, b1:0 the buffer of the newest complete frame
 //   0C1 FRAME_SEQ R   8 bit counter that changes with every complete frame
 //   0C2-0C3 FB_OVERRUNS R   lines that could not be handed to the DDR2 side in time
@@ -54,6 +58,10 @@ module c264_regs #(
     output wire [2:0]  rom_sel,
     output wire [1:0]  cart,
     output wire [7:0]  tape_pin,
+    output wire [1:0]  sid_chip,
+    output wire [1:0]  sid_addr,
+    output wire        sid_clock,
+    output wire        sid_digi,
     output wire [31:0] fb_base,
     output wire [31:0] fb_stride,
     input  wire [7:0]  status,
@@ -83,6 +91,10 @@ module c264_regs #(
     localparam [11:0] R_C264_MEDIA_ROM_SEL = 12'h0B0;
     localparam [11:0] R_C264_MEDIA_CART = 12'h0B1;
     localparam [11:0] R_C264_MEDIA_TAPE_PIN = 12'h0B2;
+    localparam [11:0] R_C264_SID_CHIP = 12'h0B4;
+    localparam [11:0] R_C264_SID_ADDR = 12'h0B5;
+    localparam [11:0] R_C264_SID_CLOCK = 12'h0B6;
+    localparam [11:0] R_C264_SID_DIGI = 12'h0B7;
     localparam [11:0] R_C264_VIDEO_FB_LATEST = 12'h0C0;
     localparam [11:0] R_C264_VIDEO_FRAME_SEQ = 12'h0C1;
     localparam [11:0] R_C264_VIDEO_FB_OVERRUNS = 12'h0C2;
@@ -94,6 +106,8 @@ module c264_regs #(
     reg [2:0]  sel_r = 3'd0;
     reg [1:0]  cart_r = 2'd0;
     reg [7:0]  tpin_r = 8'd0;
+    reg [1:0]  sidm_r = 2'd0, sida_r = 2'd0;
+    reg        sidc_r = 1'b0, sidd_r = 1'b0;
     reg [31:0] base_r = 32'h01D00000;
     reg [31:0] stride_r = 32'h00100000;
     reg [7:0]  irq_en = 8'd0, cause = 8'd0;
@@ -121,6 +135,10 @@ module c264_regs #(
     assign rom_sel = sel_r;
     assign cart = cart_r;
     assign tape_pin = tpin_r;
+    assign sid_chip = sidm_r;
+    assign sid_addr = sida_r;
+    assign sid_clock = sidc_r;
+    assign sid_digi = sidd_r;
     assign fb_base = base_r;
     assign fb_stride = stride_r;
     assign ack = ack_r;
@@ -154,6 +172,10 @@ module c264_regs #(
                 R_C264_MEDIA_ROM_SEL: sel_r <= wdata[2:0];
                 R_C264_MEDIA_CART: cart_r <= wdata[1:0];
                 R_C264_MEDIA_TAPE_PIN: tpin_r <= wdata;
+                R_C264_SID_CHIP: sidm_r <= wdata[1:0];
+                R_C264_SID_ADDR: sida_r <= wdata[1:0];
+                R_C264_SID_CLOCK: sidc_r <= wdata[0];
+                R_C264_SID_DIGI: sidd_r <= wdata[0];
                 R_C264_VIDEO_FB_BASE: base_r[7:0] <= wdata;
                 R_C264_VIDEO_FB_BASE + 12'd1: base_r[15:8] <= wdata;
                 R_C264_VIDEO_FB_BASE + 12'd2: base_r[23:16] <= wdata;
@@ -202,6 +224,10 @@ module c264_regs #(
                 R_C264_MEDIA_ROM_SEL: q <= {5'd0, sel_r};
                 R_C264_MEDIA_CART: q <= {6'd0, cart_r};
                 R_C264_MEDIA_TAPE_PIN: q <= tpin_r;
+                R_C264_SID_CHIP: q <= {6'd0, sidm_r};
+                R_C264_SID_ADDR: q <= {6'd0, sida_r};
+                R_C264_SID_CLOCK: q <= {7'd0, sidc_r};
+                R_C264_SID_DIGI: q <= {7'd0, sidd_r};
                 R_C264_VIDEO_FB_LATEST: q <= l_q;
                 R_C264_VIDEO_FRAME_SEQ: q <= n_q;
                 R_C264_VIDEO_FB_OVERRUNS: q <= o_q[7:0];

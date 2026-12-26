@@ -84,6 +84,13 @@ read_verilog [list $c16/src/ted.v $c16/src/colors_to_rgb.v \
   $c16/trx/c264_nco.v $c16/trx/c264_std.v $c16/trx/c264_keys.v $c16/trx/c264_audio.v $c16/trx/c264_mem.v $c16/trx/c264_win.v \
   $c16/trx/c264_regs.v $c16/trx/c264_pixw.v $c16/trx/c264_cpu.v $c16/trx/c264_core.v $bdir/layer2_mono.v ../cores/c1541/drive_leds_map.v]
 
+# T369: the SID card: c264_sid.sv around the reDIP-SID of the C64 and C128 cores; its tables are read from Vivado's working directory
+set rsid $core/c64_redip_sid
+file copy -force {*}[glob $rsid/reDIP-SID/gateware/*.mem] .
+read_verilog -sv [list $rsid/reDIP-SID/gateware/sid_pkg.sv $rsid/muladd.sv \
+  $rsid/reDIP-SID/gateware/sid_control.sv $rsid/reDIP-SID/gateware/sid_core.sv $rsid/reDIP-SID/gateware/sid_dac.sv $rsid/reDIP-SID/gateware/sid_envelope.sv \
+  $rsid/reDIP-SID/gateware/sid_filter.sv $rsid/reDIP-SID/gateware/sid_voice.sv $rsid/reDIP-SID/gateware/sid_waveform.sv $c16/trx/c264_sid.sv]
+
 # T259 D30: the A/V port - the scan-out of the frame buffer (mono/host/av_rgb.v, read with the host files above, in hdmi_out.v) and the foundation block it drives
 read_verilog [list $common/av_port.v]
 
@@ -93,7 +100,7 @@ read_xdc $hd/gtp_pins.xdc
 read_xdc $hd/usb_pins.xdc
 read_xdc ../cores/c264/mono/avid_pins.xdc
 
-set incs [list $core $hd]
+set incs [list $core $hd $rsid/reDIP-SID/gateware]
 synth_design -top top -part $part -generic FPGA_TYPE=$fpga_type -include_dirs $incs {*}$synth_defs
 report_utilization -file $bdir/utilization_synth.rpt
 report_utilization -hierarchical -hierarchical_depth 8 -file $bdir/utilization_hier_synth.rpt

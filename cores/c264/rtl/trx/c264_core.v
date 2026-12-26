@@ -111,11 +111,15 @@ module c264_core #(
     wire [1:0]  r_cart;
     wire [31:0] fb_base, fb_stride;
     wire [7:0]  r_tpin;
+    wire [1:0]  r_sidm, r_sida;
+    wire        r_sidc, r_sidd;
     (* ASYNC_REG = "TRUE" *) reg [7:0] ctrl_s1 = 8'd0, ctrl_s2 = 8'd0;
     (* ASYNC_REG = "TRUE" *) reg [7:0] set_s1 = 8'd0, set_s2 = 8'd0;
     (* ASYNC_REG = "TRUE" *) reg [1:0] sm_s = 2'b00;
     (* ASYNC_REG = "TRUE" *) reg [7:0] tpn_s1 = 8'd0, tpn_s2 = 8'd0;
     (* ASYNC_REG = "TRUE" *) reg [1:0] rdp_s = 2'b11, snp_s = 2'b11;
+    (* ASYNC_REG = "TRUE" *) reg [5:0] sid_s1 = 6'd0, sid_s2 = 6'd0;
+    reg [5:0] sid_q = 6'd0;                         // {DigiBlaster, clock, address, chip}, taken when two samples in a row agree
     always @(posedge sys_clk) begin
         ctrl_s1 <= ctrl;
         ctrl_s2 <= ctrl_s1;
@@ -126,6 +130,9 @@ module c264_core #(
         tpn_s2 <= tpn_s1;
         rdp_s <= {rdp_s[0], tp_read_pin};
         snp_s <= {snp_s[0], tp_sense_pin};
+        sid_s1 <= {r_sidd, r_sidc, r_sida, r_sidm};
+        sid_s2 <= sid_s1;
+        if (sid_s1 == sid_s2) sid_q <= sid_s2;
     end
     wire       model_s   = set_s2[0];
     wire       ram64_s   = set_s2[1];
@@ -177,7 +184,7 @@ module c264_core #(
     wire signed [15:0] digi_sound;
     reg  [7:0]  c16_datalatch = 8'hFF;
     reg  [15:0] c16_addrlatch = 16'hFFFF;
-    wire [7:0]  kbus, kbus_kbd, c16_din;
+    wire [7:0]  kbus, kbus_kbd, c16_din, sid_dout;
     wire [63:0] k264;
 
     // joysticks on the keyboard lines (c16.v): a port is read when the TED's last write to $FF08 selects it
@@ -240,7 +247,7 @@ module c264_core #(
     wire openbus_sel = (cpu_addr[15:5] == {8'hFD, 3'b111});          // $FDE0-$FDFF
     wire [7:0] openbus_data = openbus_sel ? c16_datalatch : 8'hFF;
     assign c16_addr = (~mux) ? c16_addrlatch : (cpu_addr & ted_addr);
-    assign c16_data = (mux) ? c16_datalatch : (cpu_data & ted_data & c16_din & keyport_data & sense_data & openbus_data);
+    assign c16_data = (mux) ? c16_datalatch : (cpu_data & ted_data & c16_din & keyport_data & sense_data & openbus_data & sid_dout);
     always @(posedge sys_clk) begin
         if (ted_en) begin
             c16_datalatch <= c16_data;
@@ -368,8 +375,21 @@ module c264_core #(
     assign pix_x = {1'b0, dx};
     assign pix_y = dy;
 
+    // ---------------------------------------------------------------- the SID card (T369)
+    // SID_ADDR 0 $FD40 and $FE80 (the ReSeed's decoder), 1 $FD40, 2 $FE80, 3 both and the write mirror at $D400 (NST's Audio Extension). No other device of this
+    // core decodes these addresses: the 6529s are at $FD10 and $FD30, the ROM bank register at $FDD0, the TED at $FF00
+    wire        sid_on;
+    wire signed [19:0] sid_audio;
+    wire [2:0]  sid_amask = (sid_q[3:2] == 2'd0) ? 3'b011 : (sid_q[3:2] == 2'd1) ? 3'b001 : (sid_q[3:2] == 2'd2) ? 3'b010 : 3'b111;
+    c264_sid sidcard (
+        .clk(sys_clk), .ted_en(ted_en), .held(held), .rst(sreset), .ntsc(ntsc),
+        .chip(sid_q[1:0]), .amask(sid_amask), .clk64(sid_q[4]), .digi(sid_q[5]),
+        .a(c16_addr), .rnw(rnw), .aec(aec), .strobe(ted_en & old_mux & ~mux), .din(cpu_data), .dout(sid_dout),
+        .on(sid_on), .audio(sid_audio)
+    );
+
     // ---------------------------------------------------------------- sound
-    c264_audio audio (.clk(sys_clk), .a_in(digi_sound), .mute(held), .mclk(mclk), .audio_l(audio_l), .audio_r(audio_r));
+    c264_audio audio (.clk(sys_clk), .a_in(digi_sound), .sid_in(sid_audio), .sid_on(sid_on), .mute(held), .mclk(mclk), .audio_l(audio_l), .audio_r(audio_r));
 
     // ---------------------------------------------------------------- registers
     reg [15:0] frames = 16'd0;
@@ -388,6 +408,7 @@ module c264_core #(
         .build(build), .ddr_cal(ddr_cal), .px_we(px_we), .px_re(px_re), .px_rdata(px_rdata),
         .ev_vsync(px_ev_vsync), .ev_flip(px_ev_flip), .ev_frame(ev_frame),
         .ctrl(ctrl), .model(r_model), .ram64(r_ram64), .joy_swap(r_swap), .sysmode(r_sysmode), .rom_sel(r_sel), .cart(r_cart), .tape_pin(r_tpin),
+        .sid_chip(r_sidm), .sid_addr(r_sida), .sid_clock(r_sidc), .sid_digi(r_sidd),
         .fb_base(fb_base), .fb_stride(fb_stride),
         .status(status), .frames(frames), .cpuaddr(c16_addr),
         .fb_latest(fb_latest), .fb_seq(fb_seq), .fb_over(fb_over)

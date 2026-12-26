@@ -13,9 +13,12 @@ read_vhdl -library work [list \
 read_verilog [list $c16/src/ted.v $c16/src/colors_to_rgb.v \
   $c16/trx/c264_nco.v $c16/trx/c264_std.v $c16/trx/c264_keys.v $c16/trx/c264_audio.v $c16/trx/c264_mem.v $c16/trx/c264_win.v \
   $c16/trx/c264_regs.v $c16/trx/c264_pixw.v $c16/trx/c264_cpu.v $c16/trx/c264_core.v ]
+set rsid ../vendor/icepi/c64_redip_sid
+file copy -force {*}[glob $rsid/reDIP-SID/gateware/*.mem] .
+read_verilog -sv [concat $rsid/reDIP-SID/gateware/sid_pkg.sv $rsid/muladd.sv [lsearch -all -inline -not [lsort [glob $rsid/reDIP-SID/gateware/*.sv]] */sid_pkg.sv] $c16/trx/c264_sid.sv]
 read_verilog ../cores/c264/layer2_c264.v $common/iec_bus.v ../cores/c1541/drive_leds_map.v
 read_vhdl -library work $gvhdl
-synth_design -top layer2_c264 -part $part -mode out_of_context
+synth_design -top layer2_c264 -part $part -mode out_of_context -include_dirs [list $rsid/reDIP-SID/gateware]
 write_checkpoint -force $l2_dcp
 report_utilization -file $bdir/utilization_c264_synth.rpt
 report_utilization -hierarchical -hierarchical_depth 3 -file $bdir/utilization_c264_hier_synth.rpt

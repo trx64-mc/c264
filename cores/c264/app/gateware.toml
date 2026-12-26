@@ -181,6 +181,35 @@ size = 0x03
   width = 8
   dir = "rw"
 
+# 0B4-0B7: the SID card (T369). chip b1:0 0 off, 1 6581, 2 8580; addr b1:0 0 $FD40 and $FE80, 1 $FD40, 2 $FE80, 3 both and the write mirror at $D400; clock b0 0 the machine's single clock,
+# 1 the C64's; digi b0 the DigiBlaster's DAC at register $1E. All four act at once (c264_core.v takes them into the machine's clock)
+[[block]]
+name = "c264_sid"
+module = "c264_regs"
+owner = "core"
+address = 0x101A00B4
+size = 0x04
+  [[block.property]]
+  name = "chip"
+  offset = 0x0
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "addr"
+  offset = 0x1
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "clock"
+  offset = 0x2
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "digi"
+  offset = 0x3
+  width = 8
+  dir = "rw"
+
 # 0C0-0CB: the picture's frame buffers. fb_latest b7 valid, b1:0 the newest complete frame's buffer; fb_overruns lines that could not be handed to the DDR2 side in time; fb_base and fb_stride have the
 # reset values of base_r and stride_r in c264_regs.v (four buffers of 384 x 288 RGB565, 1 MB apart)
 [[block]]

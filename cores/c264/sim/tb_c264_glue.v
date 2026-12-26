@@ -32,8 +32,10 @@ module tb_c264_glue;
     reg sq_run = 0;
     always begin #500000; if (sq_run) a_in = (a_in > 0) ? -16'sd4000 : 16'sd4000; end
     reg mute = 0;
+    reg signed [19:0] sid_in = 0;
+    reg sid_on = 0;
     wire signed [23:0] al, ar;
-    c264_audio aud (.clk(sys_clk), .a_in(a_in), .mute(mute), .mclk(mclk), .audio_l(al), .audio_r(ar));
+    c264_audio aud (.clk(sys_clk), .a_in(a_in), .sid_in(sid_in), .sid_on(sid_on), .mute(mute), .mclk(mclk), .audio_l(al), .audio_r(ar));
 
     // ------------------------------------------------------------ S4/S10: the window and the memories
     reg dma_req_tgl = 0, dma_we = 0, dma_rom = 0, dbg_busy = 0;
@@ -100,13 +102,15 @@ module tb_c264_glue;
     reg ev_vsync = 0, ev_flip = 0, ev_frame = 0;
     wire [7:0] ctrl;
     wire model, ram64, jswap, sysm;
+    wire [1:0] sidm, sida;
+    wire sidc, sidd;
     wire [2:0] rsel;
     wire [1:0] cart;
     wire [31:0] fbb, fbs;
     c264_regs regs (.clk(cpu_clk), .we(rg_we), .re(rg_re), .addr(rg_addr), .wdata(rg_wd), .rdata(rg_rd), .ack(rg_ack), .irq(rg_irq),
         .build(32'h12345678), .ddr_cal(64'h0123456789ABCDEF), .px_we(px_we), .px_re(px_re), .px_rdata(8'h5A),
         .ev_vsync(ev_vsync), .ev_flip(ev_flip), .ev_frame(ev_frame),
-        .ctrl(ctrl), .model(model), .ram64(ram64), .joy_swap(jswap), .sysmode(sysm), .rom_sel(rsel), .cart(cart), .fb_base(fbb), .fb_stride(fbs),
+        .ctrl(ctrl), .model(model), .ram64(ram64), .joy_swap(jswap), .sysmode(sysm), .rom_sel(rsel), .cart(cart), .sid_chip(sidm), .sid_addr(sida), .sid_clock(sidc), .sid_digi(sidd), .fb_base(fbb), .fb_stride(fbs),
         .status(8'h02), .frames(16'h1234), .cpuaddr(16'hE000), .fb_latest(8'h82), .fb_seq(8'h07), .fb_over(16'h0003));
     task rwr(input [16:0] a, input [7:0] d);
         begin @(posedge cpu_clk); rg_addr <= a; rg_wd <= d; rg_we <= 1; @(posedge cpu_clk); rg_we <= 0; end
@@ -175,7 +179,18 @@ module tb_c264_glue;
         mute = 1; a_in = 16'sd8000;
         repeat (3000) @(posedge sys_clk);
         check(al == 0 && ar == 0, "S7 muted is exactly 0");
-        mute = 0; a_in = 0;
+        mute = 0;
+        // T369: the TED constant (its tracker settled), the SID a constant level: out of the sum; a step of the SID by 100,000 is a step of 1.6 M; full scale saturates
+        a_in = 0; sid_in = 20'sd50000; sid_on = 1;
+        #250000000;
+        check(al > -3000 && al < 3000, "T369 a constant SID level decays to 0");
+        sid_in = 20'sd150000;
+        #60000;
+        check(al > 1550000 && al < 1650000, "T369 the SID's level is x 16");
+        sid_in = 20'sd524287; a_in = 16'sd16382;
+        #60000;
+        check(al > 8300000, "T369 loud SID and TED: full scale, no wrap");
+        sid_on = 0; sid_in = 0; a_in = 0;
         repeat (20) begin repeat (700) @(posedge sys_clk); end
 
         // ---- S4/S10: window and memories
@@ -252,6 +267,11 @@ module tb_c264_glue;
         rwr(17'h0A5, 8'h00); rrd(17'h0A5, r); check(r == 8'h00 && sysm == 0, "S11 SYSMODE back to PAL");
         rwr(17'h0B0, 8'h05); rrd(17'h0B0, r); check(r == 8'h05 && rsel == 5, "S11 ROM_SEL");
         rwr(17'h0B1, 8'h03); @(posedge cpu_clk); #1 check(cart == 3, "S11 CART");
+        check(sidm == 0 && sida == 0 && sidc == 0 && sidd == 0, "T369 the SID card is off after power on");
+        rwr(17'h0B4, 8'h02); rrd(17'h0B4, r); check(r == 8'h02 && sidm == 2, "T369 SID_CHIP");
+        rwr(17'h0B5, 8'h03); rrd(17'h0B5, r); check(r == 8'h03 && sida == 3, "T369 SID_ADDR");
+        rwr(17'h0B6, 8'h01); rrd(17'h0B6, r); check(r == 8'h01 && sidc == 1, "T369 SID_CLOCK");
+        rwr(17'h0B7, 8'h01); rrd(17'h0B7, r); check(r == 8'h01 && sidd == 1, "T369 SID_DIGI");
         rwr(17'h0C4, 8'h00); rwr(17'h0C5, 8'h00); rwr(17'h0C6, 8'hD0); rwr(17'h0C7, 8'h01);
         check(fbb == 32'h01D00000, "S11 FB_BASE");
         rrd(17'h0C0, r); check(r == 8'h82, "S11 FB_LATEST");

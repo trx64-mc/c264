@@ -21,7 +21,7 @@ module tb_c264_tedsnd;
         .refresh_o());
     wire signed [15:0] a_in = digi;
     wire signed [23:0] al, ar;
-    c264_audio aud (.clk(sys_clk), .a_in(a_in), .mute(1'b0), .mclk(mclk), .audio_l(al), .audio_r(ar));
+    c264_audio aud (.clk(sys_clk), .a_in(a_in), .sid_in(20'sd0), .sid_on(1'b0), .mute(1'b0), .mclk(mclk), .audio_l(al), .audio_r(ar));
 
     integer fails = 0;
     task check(input ok, input [8*70-1:0] what);
