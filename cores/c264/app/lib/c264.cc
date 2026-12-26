@@ -89,7 +89,7 @@ static int sid_apply(CoreCtx *c)
     C264State *st = c264_state(c);
     sid_sockets_start();
     unsigned want = st->sid_card == 3 ? 1u : st->sid_card == 4 ? 2u : st->sid_card == 5 ? 3u : 0u;
-    if (want && sid_sockets_new_6581(want)) {               // trx64u's rule: a 6581 that was not there before stays without its 12 V until the person has chosen it
+    if (sid_sockets_new_6581(want)) {               // trx64u's rule: a 6581 that was not there before stays without its 12 V until the person has chosen it
         int ix = c->settings ? c->settings->find(KEY_SID) : -1;
         if (ix >= 0) {
             c->settings->set(ix, 0);
@@ -129,6 +129,9 @@ static const char *sid_plays(CoreCtx *c)
         return st->sid_card == 0 ? "Off" : st->sid_card == 1 ? "reDIP:SID, 6581" : "reDIP:SID, 8580";
     }
     if (!st->sid_route) {
+        if (sid_sockets_type(st->sid_card == 4 ? 1 : 0) || (st->sid_card == 5 && sid_sockets_type(1))) {
+            return "Nothing: the board gave the socket no supply";
+        }
         return st->sid_card == 5 ? "Nothing: no SID in the sockets" : st->sid_card == 3 ? "Nothing: no SID in socket 1" : "Nothing: no SID in socket 2";
     }
     if (st->sid_route & 8) {

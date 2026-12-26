@@ -11,11 +11,12 @@
 enum { SIDT_NONE = 0, SIDT_6581, SIDT_8580, SIDT_FPGASID, SIDT_SWINSID, SIDT_ARMSID, SIDT_ARM2SID, SIDT_SIDFX, SIDT_DUKESTAH, SIDT_PDSID, SIDT_KICK, SIDT_KICK_PICO, SIDT_N };
 
 // Once per start of the application, before the machine runs: both supplies off, then the detection with the supplies off, then the types are compared with the stored ones.
-// Any failure (the supply could not be switched off, a bus sequence that does not end) leaves both types at None. A second call does nothing.
+// Any failure (the supply could not be switched off, a bus sequence that does not end) leaves both types at None. A second call does nothing. A 6581 is asked for twice.
 void sid_sockets_start(void);
 int sid_sockets_type(int s);
 const char *sid_sockets_type_name(int type);
-// A 6581 that was not in this socket at the last start: true once per start; the core then keeps the socket off until the person chooses it (trx64u's rule).
+// Is there a 6581 in one of these sockets (mask) that was not there at the last start? The first call of a start answers for the choice the settings hold, every later one is
+// false: the person has the chip's name on the screen then. The core takes its row back to off when this is true (trx64u's rule), then calls sid_sockets_use, which stores the types.
 bool sid_sockets_new_6581(unsigned mask);
 // A chip with a second SID behind the socket's address line (SLOT_SID_ADDR).
 bool sid_sockets_dual(int s);

@@ -15,7 +15,8 @@ static const LibApi *g_api;
 static bool g_done, g_ok;                                          // the detection ran; it ran to its end
 static int g_type[2];
 static bool g_new[2];
-static int g_state[2];                                             // the supply that is set now (SID_SOCKET_*)
+static int g_state[2];                                             // the supply that is set now (SID_SOCKET_*), -1: a write was refused, not known
+static bool g_store;                                               // the types differ from the stored ones: sid_sockets_use writes them
 static bool g_bad;                                                 // a sequence did not end
 
 const char *const sid_vol_names[SID_VOL_N] = {
@@ -27,6 +28,7 @@ static const uint8_t vol_gain[SID_VOL_N] = {                       // u64cfg.cc 
 static const char *const type_names[SIDT_N] = { "None", "6581", "8580", "FPGASID", "SwinSID Ultimate", "ARMSID", "ARM2SID", "SidFx", "FPGASID Dukestah", "PDsid",
                                                 "SIDKick (Teensy)", "SIDKick Pico" };
 
+static const char *type_state(int s) { return g_ok ? type_names[g_type[s]] : "Not detected"; }
 const char *sid_sockets_type_name(int type) { return type >= 0 && type < SIDT_N ? type_names[type] : "?"; }
 int sid_sockets_type(int s) { return s == 0 || s == 1 ? g_type[s] : 0; }
 bool sid_sockets_dual(int s)
@@ -184,6 +186,18 @@ static bool detect_dukestah(void)
     return is;
 }
 
+// 12 V hangs on this answer alone, so a 6581 is asked a second time, all probes: a replacement chip that was still starting at the first ones shows its name now, and
+// one wrong read is no 6581. Two different answers: None.
+static int confirm_6581(int s)
+{
+    int t = detect_fpgasid(s);
+    if (!t) {
+        wait_ms(100);
+        t = detect_remakes(s);
+    }
+    return t ? t : detect_osc3(s) == SIDT_6581 ? SIDT_6581 : SIDT_NONE;
+}
+
 static void detect(int t[2])
 {
     for (int s = 0; s < 2; s++) {
@@ -204,6 +218,11 @@ static void detect(int t[2])
             }
         }
     }
+    for (int s = 0; s < 2; s++) {
+        if (t[s] == SIDT_6581) {
+            t[s] = confirm_6581(s);
+        }
+    }
     if (t[0] == SIDT_FPGASID && !t[1] && detect_dukestah()) {
         t[0] = t[1] = SIDT_DUKESTAH;
     }
@@ -218,6 +237,7 @@ static bool supply(int s, const SidSupply &u)
         }
         wait_ms(10);                                               // -2: the keyboard scan holds the bus
     }
+    g_state[s] = -1;                                               // the next sid_sockets_use writes it again, whatever it asks for
     logf2("[sid] socket %d: the board refused the supply %d", s + 1, u.state);
     return false;
 }
@@ -243,7 +263,7 @@ void sid_sockets_start(void)
     }
     DRV_port_lock_release_WR(1);
     DRV_sid_sockets_ctrl_WR(1);
-    wait_ms(1);
+    wait_ms(100);                                                  // RESET has just gone high: a SIDKick or an ARMSID starts its program first
     int t[2] = { 0, 0 };
     detect(t);
     DRV_sid_sockets_ctrl_WR(0);
@@ -265,16 +285,19 @@ void sid_sockets_start(void)
         g_type[s] = t[s];
         g_new[s] = t[s] == SIDT_6581 && old[s] != SIDT_6581;
     }
-    if (g_api->settings && (old[0] != t[0] || old[1] != t[1])) {
-        snprintf(v, sizeof(v), "%d %d", t[0], t[1]);
-        g_api->settings->extra_set(store_key, v);
-    }
+    g_store = old[0] != t[0] || old[1] != t[1];
 }
 
 unsigned sid_sockets_use(unsigned want, int vol, bool stereo, bool split)
 {
     if (!g_ok) {
         return 0;
+    }
+    if (g_store && g_api->settings) {                              // after the core has taken a new 6581's row back: a stop between the two writes asks again at the next start
+        char v[24];
+        snprintf(v, sizeof(v), "%d %d", g_type[0], g_type[1]);
+        g_api->settings->extra_set(store_key, v);
+        g_store = false;
     }
     unsigned on = 0, now = DRV_sid_sockets_en_RD() & 3u;
     for (int s = 0; s < 2; s++) {
@@ -292,20 +315,22 @@ unsigned sid_sockets_use(unsigned want, int vol, bool stereo, bool split)
         }
     }
     uint32_t g = vol_gain[vol >= 0 && vol < SID_VOL_N ? vol : SID_VOL_0DB];
-    // One chip: both ADC channels on both sides, so it is heard whichever channel its socket has. Stereo: trx64u's defaults Left 3 and Right 3 (u64cfg.cc mixer_side)
+    // One chip: both ADC channels on both sides, so it is heard whichever channel its socket has. Stereo: trx64u's defaults "Left 3" and "Right 3" (u64cfg.cc pan_ctrl), the
+    // louder side as the row says (trx64u and the firmware have the two the other way round: socket 1 "Left 3" measured L 298, R 895).
+    stereo = stereo && (on == 3 || (split && (on & 1)));
     uint32_t a = stereo ? (g * 0x80u * 243u + (1u << 14)) >> 15 : g, b = stereo ? (g * 0x80u * 79u + (1u << 14)) >> 15 : g;
-    DRV_sid_sockets_gain_s1r_WR((uint8_t)a);
-    DRV_sid_sockets_gain_s1l_WR((uint8_t)b);
-    DRV_sid_sockets_gain_s2r_WR((uint8_t)b);
-    DRV_sid_sockets_gain_s2l_WR((uint8_t)a);
+    DRV_sid_sockets_gain_s1l_WR((uint8_t)a);
+    DRV_sid_sockets_gain_s1r_WR((uint8_t)b);
+    DRV_sid_sockets_gain_s2l_WR((uint8_t)b);
+    DRV_sid_sockets_gain_s2r_WR((uint8_t)a);
     DRV_sid_sockets_ctrl_WR(split ? 2 : 0);
     DRV_port_lock_release_WR(on ? 1 : 0);                          // locked: the port's RESET is low, so a chip that nobody plays is silent
     DRV_sid_sockets_en_WR((uint8_t)on);
     return on;
 }
 
-static const char *state_s1(CoreCtx *) { return sid_sockets_type_name(g_type[0]); }
-static const char *state_s2(CoreCtx *) { return sid_sockets_type_name(g_type[1]); }
+static const char *state_s1(CoreCtx *) { return type_state(0); }
+static const char *state_s2(CoreCtx *) { return type_state(1); }
 static const LibStateDecl states[] = { { "sid.socket1", state_s1 }, { "sid.socket2", state_s2 } };
 
 extern "C" int sid_sockets_register(const LibApi *api, LibRecord *out)
@@ -318,12 +343,3 @@ extern "C" int sid_sockets_register(const LibApi *api, LibRecord *out)
     out->nstates = 2;
     return 0;
 }
-
-#ifdef SID_SOCKETS_TEST
-void sid_sockets_test_reset(void)
-{
-    g_api = 0;
-    g_done = g_ok = g_bad = false;
-    for (int s = 0; s < 2; s++) { g_type[s] = 0; g_new[s] = false; g_state[s] = SID_SOCKET_OFF; }
-}
-#endif
