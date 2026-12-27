@@ -939,33 +939,33 @@ mode = "100644"
 
 [[source]]
 id = "repo/pipeline"
-release = "pipeline-1.0.0"
+release = "pipeline-1.1.0"
 repository = "trx64-mc/sdk-foundation"
-commit = "c94798bd2073142f7a036a0ebca840a13b1566db"
-archive_sha256 = "4f57866bc63a319f2cd90f67fad4b25232dc52e4d9c99d60f2b9ca1798484b6f"
+commit = "f9c56b742ea44a63f2a5e5a225e1f5e54b007f42"
+archive_sha256 = "e5f958b8ea7aa23d5049f208376f4627c8609d20551afa7ce22d3a49838c87a9"
 
 [[source.file]]
 from = "blocks/repo/pipeline/.github/workflows/matrix.yml"
 to = ".github/workflows/matrix.yml"
-sha256 = "9fecab13544a692acfea95af98c5e5609c4f860679633c34bfef5aa82ec32de8"
+sha256 = "b2f6fea22bdc5e962547547ab148493a3fe37df626cc287b4e11a98d1efc1bc1"
 mode = "100644"
 
 [[source.file]]
 from = "blocks/repo/pipeline/.github/workflows/pipeline.yml"
 to = ".github/workflows/pipeline.yml"
-sha256 = "fbc97918f6ec486ba8ac6ac099b1c75e90a9e26c38fd58c7d58adba4502197bc"
+sha256 = "6961defabf846b94394c0f92aa982ed071b40c3677b7eb32856762acef7918ad"
 mode = "100644"
 
 [[source.file]]
 from = "blocks/repo/pipeline/.github/workflows/vivado-sweep.yml"
 to = ".github/workflows/vivado-sweep.yml"
-sha256 = "4aa86d5744d1248302dc619c6eb3d38f5b8e42da4159d6d741b8ddf85d33f86e"
+sha256 = "46292e883447eeddebafd2493dc60565a5de7a4d1d4f7d19a6c1a8b91dff896c"
 mode = "100644"
 
 [[source.file]]
 from = "blocks/repo/pipeline/ci/FROM"
 to = "ci/FROM"
-sha256 = "0e1cc8f0fb8cfa723ac1efb989c07931069a0f7f6e03efd448c3752876c67a05"
+sha256 = "ab4d38dae69258422c54a7cdb6455b97d05fe8a88ebfa2d13662826296a4ba60"
 mode = "100644"
 
 [[source.file]]
@@ -989,13 +989,13 @@ mode = "100755"
 [[source.file]]
 from = "blocks/repo/pipeline/ci/code_hash.py"
 to = "ci/code_hash.py"
-sha256 = "b479ae9950ce235eccffdc4d1f2036c7ff2cc354af00205c756b2d92eeeeb0ee"
+sha256 = "ab8800f70b72bc62a2b8fdf699978dd097edeba8a76ffa29e057fda206973ae2"
 mode = "100755"
 
 [[source.file]]
 from = "blocks/repo/pipeline/ci/codehash-requirements.txt"
 to = "ci/codehash-requirements.txt"
-sha256 = "09c554f33f510d7bfb7b72fc858f12d15e3aa323272517faa6b4e88fbb786b65"
+sha256 = "403676e9f2b63cc4f4acb1d7fff2ae5040cea67625a623d14a7c87c9fe00d9a9"
 mode = "100644"
 
 [[source.file]]
@@ -1007,13 +1007,13 @@ mode = "100755"
 [[source.file]]
 from = "blocks/repo/pipeline/ci/emu_kit.sh"
 to = "ci/emu_kit.sh"
-sha256 = "3e9cb627a47345cb81ba7dae0a4db82e5f9ffba56bdc775ac92aac0beb117e38"
+sha256 = "5c6c064cf714ab6db5457341b338db7c757b22925fac4c809668dbf0cbaeb013"
 mode = "100755"
 
 [[source.file]]
 from = "blocks/repo/pipeline/ci/ephemeral/FROM"
 to = "ci/ephemeral/FROM"
-sha256 = "1e3821919396311936238424d9947f06c3e67d58aeca45c2604424abeee1c8fc"
+sha256 = "d6c9859b790c1990b36ad490e90baabfd011c214a2a78cdab79ae75754268209"
 mode = "100644"
 
 [[source.file]]
@@ -1079,13 +1079,13 @@ mode = "100755"
 [[source.file]]
 from = "blocks/repo/pipeline/ci/images.env"
 to = "ci/images.env"
-sha256 = "a199e4103cf39f879c0848863a3d47160814d8a269cffe94b3a675a883675de0"
+sha256 = "d86ce406b3d20517ac0f8bf7899f04b79de2d0cc0d2b7023f45c159d951d219a"
 mode = "100644"
 
 [[source.file]]
 from = "blocks/repo/pipeline/ci/install_codehash.sh"
 to = "ci/install_codehash.sh"
-sha256 = "20ede776fe7c414a5f0141ce18e4ebdc140ec6a7cbd3001725c4dd0d0231b1e2"
+sha256 = "10b9e2c595b9f0cd6e315faf59aa3efefc7fa24a0076ea7ca09335ef6bfd1035"
 mode = "100755"
 
 [[source.file]]
@@ -1127,43 +1127,43 @@ mode = "100755"
 [[source.file]]
 from = "blocks/repo/pipeline/ci/ue2emu.sh"
 to = "ci/ue2emu.sh"
-sha256 = "fe8ea606ed449367b71ed39e82abbb477ad683ccd2f8aa2b25c834de37b2f9a5"
+sha256 = "760242be42832c03e8d20695c6c76d2851c2a3365b651f996ce3ed16894b7e21"
 mode = "100755"
 
 [[source.file]]
 from = "blocks/repo/pipeline/docs/upstream/build-local.md"
 to = "docs/upstream/build-local.md"
-sha256 = "13a3b84c8e5f9fe19a22a3b02f24e12f80f9128713ba7b1deb6a104070f0e71c"
+sha256 = "67496e44218b5bd04369cb8688faac8095b20fe3543cfa452140ebf34e04bdf8"
 mode = "100644"
 
 [[source.file]]
 from = "blocks/repo/pipeline/docs/upstream/pipeline.md"
 to = "docs/upstream/pipeline.md"
-sha256 = "3e8cdc86d873a769346c74cecf422d7b5571d85911da2115157e0cdbb31aa299"
+sha256 = "d0e1ffdd1259ade4cae6cb6c33f0cd6a36a305b019da80a5f9385aa49d909d69"
 mode = "100644"
 
 [[source.file]]
 from = "blocks/repo/pipeline/docs/upstream/registry.md"
 to = "docs/upstream/registry.md"
-sha256 = "a8ae7026b64eed147d01c55f257af5a64db511a4ca1810660a371342b1444b4f"
+sha256 = "f574fad903ce9878a5c3501d83fa49d5367755b1a8414e8ecbb467ec953cad7a"
 mode = "100644"
 
 [[source.file]]
 from = "blocks/repo/pipeline/docs/upstream/releases.md"
 to = "docs/upstream/releases.md"
-sha256 = "f706ab432ddcc5e79b796180f4ed8d77a5e1b6333f60f69c8ef9ad6f07309f04"
+sha256 = "5ec1df2f81d89714dc132801e017a7a422160b3c73a49ec79e97465389faf8c3"
 mode = "100644"
 
 [[source.file]]
 from = "blocks/repo/pipeline/docs/upstream/runner-ephemeral.md"
 to = "docs/upstream/runner-ephemeral.md"
-sha256 = "9d38479a1e0a7fd459857bbd3fee8fce224e746e3fe9c59652a8da56d577579e"
+sha256 = "314b21047af3b747a23f4f55abad8ae75fbcc13b772459c19ca3eadb8270d2fe"
 mode = "100644"
 
 [[source.file]]
 from = "blocks/repo/pipeline/docs/upstream/runner-local.md"
 to = "docs/upstream/runner-local.md"
-sha256 = "ec4faaafe9baf4c62f07c190a119760c0b6e904c30a9bffdfbfd2040ece619a6"
+sha256 = "780d1e493d2247d63a646913e824f5c262a43868e79c44af70918b805f159d70"
 mode = "100644"
 
 [[source.file]]
@@ -1175,13 +1175,13 @@ mode = "100755"
 [[source.file]]
 from = "blocks/repo/pipeline/tests/coreapp/emu/FROM"
 to = "tests/coreapp/emu/FROM"
-sha256 = "e93e19810ad9b08a219598800d8cafc6d147d1788171c4db8ddae64d0ba198c7"
+sha256 = "db73ddc5ad71c793b316a0629f476780d4d4e8798dc9b421a215c3a066745f0e"
 mode = "100644"
 
 [[source.file]]
 from = "blocks/repo/pipeline/tests/coreapp/emu/core_round.sh"
 to = "tests/coreapp/emu/core_round.sh"
-sha256 = "f7e42623973fe70aa2da1e1f017f0d341442f3ed5104d00901b81175f00fb283"
+sha256 = "bee18e38a88e19c8b45793f0444db94b8bbcceec7be53b7ddfc2edf3ed989c17"
 mode = "100755"
 
 [[source.file]]
@@ -1229,13 +1229,19 @@ mode = "100644"
 [[source.file]]
 from = "blocks/repo/pipeline/docs/upstream/both-parts.md"
 to = "docs/upstream/both-parts.md"
-sha256 = "81b99ed2431b2bbcbb624d3cd03e72d0130a8c9b4825b774b20e0ac7dc11f62d"
+sha256 = "1716ea97a5fc3054dab961f12b490549fd7fc334e40600b4c0af9643850d3152"
 mode = "100644"
 
 [[source.file]]
 from = "blocks/repo/pipeline/tests/tools/test_parts.py"
 to = "tests/tools/test_parts.py"
 sha256 = "68f5592074e5be0a266073b1ebfd57476b7af64e815b55d24f197453b3fd85b6"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/repo/pipeline/ci/LICENSE"
+to = "ci/LICENSE"
+sha256 = "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
 mode = "100644"
 
 [[source]]
@@ -1259,15 +1265,15 @@ mode = "100644"
 
 [[source]]
 id = "repo/tools"
-release = "tools-1.0.0"
+release = "tools-1.1.0"
 repository = "trx64-mc/sdk-foundation"
-commit = "58344fc477b1a743865c3198953427b7979dad96"
-archive_sha256 = "8912f47b185a570e86d908ceeb1f0513e39550ef1cc0f2f1678f406ea559bc27"
+commit = "f9c56b742ea44a63f2a5e5a225e1f5e54b007f42"
+archive_sha256 = "9a925728a799811b91a359c20e6452c967ab806d4d143d8885e71a3985249a37"
 
 [[source.file]]
 from = "blocks/repo/tools/tools/FROM"
 to = "tools/FROM"
-sha256 = "b22e04e9b8b24f64fb8ead3a1e725962cd8c65c5a680d1a9bcae8f0b2abcec68"
+sha256 = "837fc649a06b264b925d3b39a317a597a400ed2195abdb1c0c458fbae87c5738"
 mode = "100644"
 
 [[source.file]]
@@ -1303,7 +1309,7 @@ mode = "100755"
 [[source.file]]
 from = "blocks/repo/tools/tools/tools.toml"
 to = "tools/tools.toml"
-sha256 = "5be514a8125c36a7534b1b8d448af6c7cef56331d403f6044a6e6968d67274aa"
+sha256 = "265e84a042b4895096374822007cc50c7d83bc10027f6a8b6b49dd90b82d8a9c"
 mode = "100644"
 
 [[source.file]]
@@ -1321,25 +1327,25 @@ mode = "100755"
 [[source.file]]
 from = "blocks/repo/tools/tools/ue2emu_core.py"
 to = "tools/ue2emu_core.py"
-sha256 = "cbc37b2dee73a6d6da8dd7f89ff7f60589661a9afe1ab77d7aa1842b060224b9"
+sha256 = "a5f90293201cc0ecb2cd7fd7d37e86c32a195fb191869596d298d3f53aead754"
 mode = "100755"
 
 [[source.file]]
 from = "blocks/repo/tools/vivado/Dockerfile"
 to = "vivado/Dockerfile"
-sha256 = "15ecebb68d821246bc1d5c92532157274d18e1f01cd11e2746468b4404b51c23"
+sha256 = "967c0dde77c436cd97294cb74a8e26c3a6096dceb2025d4724891764958c2a11"
 mode = "100644"
 
 [[source.file]]
 from = "blocks/repo/tools/vivado/Dockerfile.dockerignore"
 to = "vivado/Dockerfile.dockerignore"
-sha256 = "2cb93efad86fe3f2fe7838b0140ed0e2452727db59ea77059ab0bb16a7c0772f"
+sha256 = "3a05e3bfcc8b958b4a12fe476c5aa249c703727bed3b3ea1723e17733d801de6"
 mode = "100644"
 
 [[source.file]]
 from = "blocks/repo/tools/vivado/FROM"
 to = "vivado/FROM"
-sha256 = "6ef0ffdc0fdfcfc04df4a137893013b8df0ded52e228aabafccac1a00acb2092"
+sha256 = "b665b1667160597321b31bac06a787947c54e0e6ed12df13c38eba6b94f2b7b3"
 mode = "100644"
 
 [[source.file]]
@@ -1351,7 +1357,7 @@ mode = "100755"
 [[source.file]]
 from = "blocks/repo/tools/vivado/install_config_2024.1.txt"
 to = "vivado/install_config_2024.1.txt"
-sha256 = "03848cb8b9d82d303d100e2c0b2868dbf48890e3a4cbc7c12719c28729622ae7"
+sha256 = "8b75d8c1ede34a1955b68293831f89ce2460ab85f0d9858d5268584f7d87edf8"
 mode = "100644"
 
 [[source.file]]
@@ -1364,4 +1370,16 @@ mode = "100755"
 from = "blocks/repo/tools/tools/cor_part.py"
 to = "tools/cor_part.py"
 sha256 = "77950cab3777c85b1565e0b29b8b01af70628d7f6ea3854079630642ac7f92c6"
+mode = "100755"
+
+[[source.file]]
+from = "blocks/repo/tools/tools/LICENSE"
+to = "tools/LICENSE"
+sha256 = "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+mode = "100644"
+
+[[source.file]]
+from = "blocks/repo/tools/tools/keys.sh"
+to = "tools/keys.sh"
+sha256 = "1dd0b125f0c48804b467374dfb714a248ff2f941810a6c61ce5b0eef5752a6f2"
 mode = "100755"
