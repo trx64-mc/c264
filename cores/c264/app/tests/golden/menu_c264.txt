@@ -1,8 +1,8 @@
 core C264 Commodore 264 (C16, Plus/4)
 area F1 Home
   tab 1 Home
-    task Reset (closes the menu)
-    task Reload ROMs, reset (closes the menu)
+    fixed Reset
+    fixed Restart Core
     media Program
     media Cartridge
     media Drive {Drive Bus ID}:
@@ -48,7 +48,6 @@ area F5 C264
 area F8 System (shifted)
   tab 1 System
     heading Actions
-    fixed Restart core
     fixed Return to host menu
     fixed Power cycle
     fixed Power off
