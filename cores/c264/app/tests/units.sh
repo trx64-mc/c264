@@ -11,10 +11,11 @@ INC_C264=(-DTEST_APP_C264=1 -I"$TESTS_C264" -DGOLDEN_DIR=\"$TESTS_C264/golden\" 
 for i in "${INC[@]}"; do case "$i" in "-I$T/drv"|-DGOLDEN_DIR=*) ;; *) INC_C264+=("$i") ;; esac; done
 c264app() { local INC=("${INC_C264[@]}") CORE_TESTS="$TESTS_C264" CA_APP=c264 APPLIB="$C264LIB"; "$@"; }
 # T90 (the Commodore 264 on the generic application): the descriptor against a model of the register block and the 16 KB aperture
-C264="c264.cc sid_sockets.cc cbm_run.cc cbm_prg.cc freeze.cc $DRV $BASEL"
+C264="c264.cc cbm_run.cc cbm_prg.cc freeze.cc $DRV $BASEL"
 c264app run c264 test_c264.cc $C264
-# the SID sockets: the detection, the supply (12 V for a 6581 alone, on every way a start or a row can fail) and the rows over them, through the base's own start; the test takes sid_sockets.cc in
-c264app run c264_sidsock test_sid_sockets.cc ${C264/sid_sockets.cc /}
+# lib/sid_sockets.cc, which the app does not link (#543): the detection and the supply (12 V for a 6581 alone, on every way a start can fail). The test takes sid_sockets.cc in; its half over the
+# rows of F5 Audio waits for them (SID_SOCKETS_ROWS)
+c264app run c264_sidsock test_sid_sockets.cc $C264
 # T239.5 D15: the Commodore 264's units built as its app (c264app: its library cores/c264/app/lib and its own table, the group c264) that are not above (c264) - the units its TOML B
 # (cores/c264/app/sdk.toml) names for the steps 2 and 8 to 10 of its lane. The sources are the app's own: c264.cc with the PRG job, the drive library and the base's (no other core).
 C264D="desc_check.cc overlay.cc descrec.cc $C264 menuctl.cc picklist.cc filemgr.cc menukeytab.cc menuflows.cc menuvlist.cc lineedit.cc menutree.cc"

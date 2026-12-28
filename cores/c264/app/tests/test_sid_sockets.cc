@@ -1,6 +1,6 @@
-// The SID chips in the board's sockets (sid_sockets.cc) and the C264's rows over them (c264.cc), against models of the sequencer (sid_sockets.v), of the chips and of the
+// The SID chips in the board's sockets (sid_sockets.cc, not linked into the app until #543) against models of the sequencer (sid_sockets.v), of the chips and of the
 // supply's expander. After every register write and every supply write the rule is checked that matters: 12 V only for a 6581, none while the chips are looked at, no chip
-// enabled without its supply. The start is the base's own (boot.cc, regset.cc), so the order "settings before the machine runs" is the board's.
+// enabled without its supply. SID_SOCKETS_ROWS: the half over the rows in F5 Audio, which c264.cc of commit 45b6a2e had; it builds again when they are back. There the start is the base's own (boot.cc, regset.cc), so the order "settings before the machine runs" is the board's.
 #include <algorithm>
 #include "cbm_rig.h"
 #include "drive_model.h"
@@ -176,6 +176,7 @@ static void lib_new(Board *b, CoreCtx *c)          // the application starts: it
     CHECK_EQ(sid_sockets_register(&t_api, &t_rec), 0);
 }
 
+#ifdef SID_SOCKETS_ROWS
 // ---- the whole start of the C264's application over a file system that outlives it
 struct Io264 : CbmIo {
     std::vector<uint8_t> arr[6];
@@ -218,6 +219,7 @@ struct App {
 };
 static std::string cfg(const std::string &lines) { return std::string("[") + c264_desc.store + "]\n" + lines; }
 static const char *const CFG = "/sd/cores/c264.cfg";
+#endif
 
 static int volts(int t) { return t == SIDT_6581 ? 12 : t == SIDT_NONE ? 0 : 9; }
 
@@ -353,6 +355,7 @@ int main()
         CHECK(b.seqs == 0 && sid_sockets_use(3, SID_VOL_0DB, true, false) == 0 && b.volt(0) == 0);
     }
 
+#ifdef SID_SOCKETS_ROWS
     // ================ the application: its real start, its settings file
     {   // the order: the types are known before the machine is let go, and the stored choice plays at once
         FakeFs fs; fs.put_text(CFG, cfg("SID card=Socket 2\nPad SID sockets=0 2\n"));
@@ -541,6 +544,10 @@ int main()
         CHECK_STR(a.plays(), "SIDKick Pico in socket 1");
         CHECK_STR(t_rec.states[0].get(0), "SIDKick Pico");
         CHECK_STR(t_rec.states[1].get(0), "None (FF FF FF FF FF FF)");
+        bad += b.bad;
+    }
+#endif
+    {   // S11 what the state of a socket says
         Board e; e.stuck_at = 0; lib_new(&e, 0); sid_sockets_start(true);
         CHECK_STR(t_rec.states[0].get(0), "Not detected: bus did not answer");
         CHECK(!sid_sockets_checked());
@@ -558,7 +565,6 @@ int main()
         CoreCtx run; memset(&run, 0, sizeof(run)); run.started = true;
         Board g; lib_new(&g, &run); sid_sockets_start(true);
         CHECK_STR(t_rec.states[0].get(0), "Not detected: machine was running");
-        bad += b.bad;
     }
     CHECK_EQ(bad, 0);
     DONE("test_sid_sockets");
