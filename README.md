@@ -15,8 +15,8 @@ The 264 series with its TED, drive A as a 1541, 1571 or 1581 and the datasette p
 - **For both FPGAs**: a release holds one file for a board with the XC7A50T (`c264.cor`) and one for a board with the XC7A100T (`c264_100T.cor`), with the same version. F8 System of host 0.4.0 shows the board's FPGA. On the card the name is always `c264.cor`.
 - **`Reset` and `Restart Core`** are the first two rows of F1. `Reset` resets the machine. `Restart Core` starts the core completely new, as from the host's menu: the core, the ROMs and the settings. The files in the media slots stay in. This needs MultiCore 0.4.0; an older host loads the ROMs again and resets the machine. The rows `Reload ROMs, reset` and `Restart core` in F8 are gone.
 - **A new browser asks at the board**: the screen shows a question with a code, and RETURN allows it. One permission is good for the host and for all cores that have this change.
-
 - **`Frame follow`** (F5 Video, default `Off`): scrolling without the hitch every few seconds, see [below](#frame-follow).
+- **External datasette and fast disk loaders**: with `Datasette port` on the external datasette, the tape's READ line reaches the machine only while a key of the datasette is down (PLAY). Fast disk loaders that read the whole port `$01` are not disturbed by it any more.
 
 ## Frame follow
 

@@ -291,10 +291,11 @@ module c264_core #(
     reg [1:0] ic_s = 2'b11, id_s = 2'b11;
     always @(posedge sys_clk) begin ic_s <= {ic_s[0], iec_clk_i}; id_s <= {id_s[0], iec_data_i}; end
     assign {port_in[5], port_in[3:0]} = {port_out[5], port_out[3:0]};
-    // the cassette (T214): 7501 P3 MOTOR out (low = on: the KERNAL convention, not measured), P4 READ in, cassette WRITE shares P1 with the serial CLK out on the TED machines (TAPE_PIN b1 stays 0: IEC traffic would reach the pin; unproven); P5 is not externally accessible. The datasette's SENSE key reads at $FD10 bit 2 (6529, CST sense)
-    // (low = pressed). Both inputs come from the pins only while TAPE_PIN b4 says an external datasette is there. Without one SENSE idles high and
-    // READ reads 0: fast loaders use $01 as the index of a table that holds the serial lines only (#527: "TSS3 Turbo", the loader of "+4 Mania Forever").
-    assign port_in[4] = tpn_s2[4] & rdp_s[1];
+    // the cassette (T214): port bit 3 is MOTOR out (low = on, tp_motor_on below), bit 4 is READ in, bit 1 is WRITE and also the serial CLK out (TAPE_PIN b1 drives it to the pin).
+    // The datasette's SENSE key reads at $FD10 bit 2 (sense_data above, low = pressed). Both inputs come from the pins only while TAPE_PIN b4 says an external datasette is there.
+    // READ reaches bit 4 only while SENSE reads pressed as well, from the same synchroniser stage as $FD10; else bit 4 reads 0: fast loaders use $01 as the index of a table that
+    // holds the serial lines only (#527: "TSS3 Turbo", the loader of "+4 Mania Forever"), and a released READ pin idles high (the board's pull-up).
+    assign port_in[4] = tpn_s2[4] & ~snp_s[1] & rdp_s[1];
     assign tp_motor_on = ~port_out[3];
     assign tp_write = port_out[1];
     assign tp_pin = tpn_s2;

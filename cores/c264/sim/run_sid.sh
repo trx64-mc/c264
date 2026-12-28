@@ -1,7 +1,7 @@
 #!/bin/sh
 # T369: the SID card in the whole C264 core (c264_core with the real TED, T65 and reDIP-SID) under Verilator: a small 6502 program of this bench does the register
 # writes and reads on the machine's bus; 2.7 s of machine time, about half an hour. TB=tb_c264_sock: a real SID in
-# the board's sockets instead, with chip models, a few minutes. No ROM image is needed. Runs in the simulation image of ci/images.env (GHDL, Verilator): sh cores/c264/sim/run_sid.sh [build dir]
+# the board's sockets instead, with chip models, a few minutes. TB=tb_c264_tape: the datasette's READ and SENSE pins at $01 and $FD10 (#527), a minute. No ROM image is needed. Runs in the simulation image of ci/images.env (GHDL, Verilator): sh cores/c264/sim/run_sid.sh [build dir]
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../.." && pwd)
