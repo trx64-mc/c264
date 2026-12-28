@@ -64,6 +64,8 @@ PY
     python3 -I tests/tools/test_sdk_built.py || bad "tests/tools/test_sdk_built.py"
     step "ci/release.py finds the deliver folders of one core and of several"
     python3 -I tests/tools/test_release_dirs.py || bad "tests/tools/test_release_dirs.py"
+    step "Frame follow's program in hdmi_timing.v is the one of tools/follow_rom.py (T370, T380)"
+    python3 -I tools/follow_rom.py check || bad "tools/follow_rom.py check"
     step "syntax"
     while IFS= read -r f; do python3 -m py_compile "$f" 2>&1 || bad "$f"; done < <(git ls-files '*.py')
     while IFS= read -r f; do bash -n "$f" || bad "$f"; done < <(git ls-files '*.sh')

@@ -2,6 +2,7 @@
 # cores/c264/rtl/trx/c264_regs.v (cores/c264/app/gateware.toml); layer2_c264.v builds it with ID_TRX2 0.
 name = "c264"
 id = "C264"                  # c264_regs.v:126
+mode_req = "amiga"           # mono/host/mode_req.v is the copy with Frame follow (version 4), the one of the Amiga cores
 board = "multicore"          # the ICAP loader answers 0x7A: the multicore profile, "Return to host menu"
 
 [regs]

@@ -29,6 +29,10 @@ r_mode = av_mode (mode_req, inside), r_std = av_v60 (in, from layer 2), the word
 
 T259 D32 (2026-12-01): the A/V colour system as a setting. av_rgb.v: input r_col (0 Auto, 1 NTSC, 2 PAL) crosses into sys_clk with r_std / r_mode and selects av_port's colour system (Auto = the rate's rule as before); mode_req.v: 0x4F0A b6:5 = av_col, b4 stays dropped, status 0x4F06 bit 5 = the colour setting is present; hdmi_out.v: av_col from mode_req to av_rgb. Same text as host/ (the host files' D32 change), the line buffer RAM style of this core as before.
 
+T380 (2026-12-28): Frame follow, taken over from trx64-mc/amiga at 19c3444 (host/): hdmi_timing.v (the length of the line follows the core's frame, T370), mode_req.v (0x4F02 / 0x4F0C, version 4), cdce_mode.v and
+hdmi_modes_amiga.vh in the place of hdmi_modes.vh (rows 0..2 and 6..11 as before, 12..14 for Frame follow On; row 5 is in the table, the application of this core does not offer it). Only comments differ from the Amiga's
+files. hdmi_out.v: FOLLOW 1, the new port core_fr_tgl; top.v: fr_tgl from layer 2 (layer2_extra). tools/follow_rom.py holds the program in hdmi_timing.v.
+
 Files:
 app_i2c.v
 app_input.v
@@ -62,7 +66,7 @@ hdmi_enc/packet_assembler.sv
 hdmi_enc/packet_picker.sv
 hdmi_enc/tmds_channel.sv
 hdmi_gtp.v
-hdmi_modes.vh
+hdmi_modes_amiga.vh
 hdmi_out.v
 hdmi_timing.v
 i2s_out.v

@@ -122,7 +122,10 @@ module c264_core #(
     // T259 D30: the TED's line sync and vertical sync (high in the pulse), sys_clk, one clock after the TED's registers: layer 2 measures
     // the raster's rate from them (the A/V port's standard)
     output reg         av_hs = 1'b0,
-    output reg         av_vs = 1'b0
+    output reg         av_vs = 1'b0,
+
+    // T380: a toggle at every complete frame in the DDR2 (sys_clk), for Frame follow; it rests while the machine is paused
+    output wire        fr_tgl
 );
     // ---------------------------------------------------------------- the app's settings (cpu_clk) into sys_clk
     wire [7:0]  ctrl;
@@ -378,6 +381,7 @@ module c264_core #(
     wire dotst = ted_en & (ph == 2'd2);
 
     wire        pw_quiet, frame_tgl;
+    assign      fr_tgl = frame_tgl;
     wire [7:0]  fb_latest, fb_seq;
     wire [15:0] fb_over;
     c264_pixw pixw (

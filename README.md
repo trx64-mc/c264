@@ -16,6 +16,18 @@ The 264 series with its TED, drive A as a 1541, 1571 or 1581 and the datasette p
 - **`Reset` and `Restart Core`** are the first two rows of F1. `Reset` resets the machine. `Restart Core` starts the core completely new, as from the host's menu: the core, the ROMs and the settings. The files in the media slots stay in. This needs MultiCore 0.4.0; an older host loads the ROMs again and resets the machine. The rows `Reload ROMs, reset` and `Restart core` in F8 are gone.
 - **A new browser asks at the board**: the screen shows a question with a code, and RETURN allows it. One permission is good for the host and for all cores that have this change.
 
+- **`Frame follow`** (F5 Video, default `Off`): scrolling without the hitch every few seconds, see [below](#frame-follow).
+
+## Frame follow
+
+A Plus/4 makes 49.86 pictures a second (PAL) or 59.92 (NTSC), the HDMI output 50.12 or 59.83 (1080p). So a picture is shown twice about every four seconds with PAL, and one is left out about every ten
+seconds with NTSC: scrolling text hitches. With F5, tab Video, `Frame follow` `On` the HDMI output runs at the machine's own rate and shows every picture exactly once.
+
+- The rate is steady: the number of lines and the pixel clock stay, only the blanking at the end of the line gets a little longer or shorter.
+- The screen syncs again once when you switch it. After that, after a start, a reset or the menu it can take up to 15 seconds until every picture is shown exactly once.
+- The modes at 50 Hz follow PAL (720p and 1080p also NTSC), the modes at 60 Hz follow NTSC. A mode that cannot follow is shown as with `Off`.
+- A screen that does not take the rate: switch back to `Off`; the picture is then the one of the older versions.
+
 ## SID card
 
 The core has a SID card like the ReSeed (one SID, the reDIP:SID of Dag Lem) and the DAC of the DigiBlaster. It is off until you switch it on in F5, tab Audio:

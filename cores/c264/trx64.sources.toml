@@ -124,9 +124,9 @@ sha256 = "22b0d1a93de85f2e23c0b3e5617790cb25cb42dea46575e161fecc7cbcebccba"
 mode = "100644"
 
 [[source.file]]
-from = "blocks/host-platform/large-core-host/cdce_mode.v"
+from = "blocks/host-platform/large-core-host/variants/amiga/cdce_mode.v"
 to = "cores/c264/mono/host/cdce_mode.v"
-sha256 = "38c385347918ba079946873cb82d82e4cf99ab0ead4d08afc7ba58e51ba13512"
+sha256 = "622ea1cfcc0072e5a309a7c5e1ab1bd60c3abc392bca3928a3e2802058d37233"
 mode = "100644"
 
 [[source.file]]
@@ -190,9 +190,9 @@ sha256 = "ea73b4f3edd0c4c5aa3b92205620342ba4568ac509ddc66f00164051051e49a6"
 mode = "100644"
 
 [[source.file]]
-from = "blocks/host-platform/large-core-host/hdmi_modes.vh"
-to = "cores/c264/mono/host/hdmi_modes.vh"
-sha256 = "adbd0161c4b2753a779de42a67280326e3544b04c493b7e6fed600593d45d768"
+from = "blocks/host-platform/large-core-host/hdmi_modes_amiga.vh"
+to = "cores/c264/mono/host/hdmi_modes_amiga.vh"
+sha256 = "52ddc8f2cf70eeeeef19250bd271fee0442cd309d49412753395a4675a9bc86f"
 mode = "100644"
 
 [[source.file]]
@@ -202,9 +202,9 @@ sha256 = "36ee834f6da79080464f3689797ad5336fcd415e8adaa99188813c17058c8654"
 mode = "100644"
 
 [[source.file]]
-from = "blocks/host-platform/large-core-host/hdmi_timing.v"
+from = "blocks/host-platform/large-core-host/variants/amiga/hdmi_timing.v"
 to = "cores/c264/mono/host/hdmi_timing.v"
-sha256 = "7bdb192f5dec5bb8cb38058025882dc7401ad9b7c56e7805ee54a7b101ed190a"
+sha256 = "b15218f894cd6cecf01ab3fe2d600c2a5621813642a0220804287007713a41b8"
 mode = "100644"
 
 [[source.file]]
@@ -238,9 +238,9 @@ sha256 = "c4de6fd49be113c941fa5a3685f42e0dcc5cd307de557ba81b16daf0c0a3ca6d"
 mode = "100644"
 
 [[source.file]]
-from = "blocks/host-platform/large-core-host/variants/c264/mode_req.v"
+from = "blocks/host-platform/large-core-host/variants/amiga/mode_req.v"
 to = "cores/c264/mono/host/mode_req.v"
-sha256 = "d84f8b78dc75f3a4161af1ae7afe2672bf4cb6924911fb1a86fb3fdab6c2baa0"
+sha256 = "cf6eed536001730e66533b32da1e7a24acc5383c9d990648cd8ccb9c8a21c296"
 mode = "100644"
 
 [[source.file]]

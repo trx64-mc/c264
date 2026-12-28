@@ -1,6 +1,6 @@
 // T90, T316: the TED clock enable, a modulo phase accumulator on sys_clk that fires STEP times in MOD clocks. sys_clk is the host's PAL
 // dot4x, 50 MHz x 56.75 / 90 = 31,527,778 Hz, in this core always: no part of the C264 app writes the host's video format (the mode
-// controller's family stays PAL, the HDMI synthesizer's table is the one for the PAL reference, mono/host/hdmi_modes.vh hm_cdce).
+// controller's family stays PAL, the HDMI synthesizer's table is the one for the PAL reference, mono/host/hdmi_modes_amiga.vh hm_cdce).
 //   PAL  (ntsc 0): 9 / 10       -> 28,375,000 Hz (17.734475 MHz x 8 / 5 = 28,375,160 Hz: -5.6 ppm, the host's PAL clock's own error)
 //   NTSC (ntsc 1): 2268 / 2497  -> 28,636,364 Hz (3.579545 MHz x 8 = 315 / 11 MHz exactly: 2268 / 2497 = (315 / 11) / (50 x 56.75 / 90))
 // The PAL sequence is the one this module had before T316 (the accumulator 0, 9, 8, ... 1, 0: no enable at 0). The pause (hold) freezes

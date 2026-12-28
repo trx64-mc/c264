@@ -1404,6 +1404,7 @@ module top #(
     // GTPs. c64_type 0: no DFX core ships on the VIC path (T164 Q4), so the request is not held to the System Mode's family.
     wire        gt_ready, video_locked_s;
     wire        av_v60;                     // T259 D30: the TED raster's 60 Hz rate (layer 2), the standard of the A/V port's scan-out
+    wire        fr_tgl;                     // T380: the frame writer's frame-complete toggle (layer 2, sys_clk), for Frame follow
     hdmi_out #(.SMOOTH(1)) hout (
         .clk50(clk50), .cpu_clk(cpu_clk), .sys_clk(sys_clk),
         .cdce_rst(por_rst | ~clocks_ok), .gt_rst(gt_rst), .c64_type(1'b0), .fam_v60(mc_cdce_v60), .core_decouple(core_decouple),
@@ -1422,7 +1423,7 @@ module top #(
         .pix_color(pix_color), .pix_x(pix_x), .pix_y(pix_y), .v60(v60), .scanlines(scanlines),
         .pal_we(pal_we), .pal_addr(pal_addr), .pal_wdata(pal_wdata), .x_text(x_text),
         .snd_hold(snd_hold), .snd_tgl(snd_tgl), .vmode_sys(vmode_sys),
-        .av_r(AVID_R), .av_g(AVID_G), .av_b(AVID_B), .av_syn_n(AVID_SYNCn), .av_fb(AVID_FB), .av_v60(av_v60),
+        .av_r(AVID_R), .av_g(AVID_G), .av_b(AVID_B), .av_syn_n(AVID_SYNCn), .av_fb(AVID_FB), .av_v60(av_v60), .core_fr_tgl(fr_tgl),
         .gt_ready(gt_ready), .video_locked_s(video_locked_s), .hdmi_meas(hdmi_meas_s)
     );
     // T259 P6: the DAC takes the words on its CLK, the inverted sys_clk, half a clock after they change (the words are IOB flops in sys_clk)
@@ -1880,6 +1881,7 @@ module top #(
         .ui_rst(ui_rst | dc_ui),
         .usr_access(usr_access),
         .vmode_sys(vmode_sys),
+        .fr_tgl(fr_tgl),                    // T380: a frame of the TED is complete in the DDR2 (layer2_extra, core.toml)
         .av_v60(av_v60),                    // T259 D30: the TED raster's rate for the A/V port's scan-out (layer2_extra, mono/core.toml)
         .win_cram_addr(win_cram_addr),
         .win_cram_use(l2_win_cram_use),

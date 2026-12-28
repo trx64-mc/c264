@@ -258,7 +258,9 @@ module layer2_c264 #(
     output wire win_port_we,
     // T259 D30, the large core's flat build only (layer2_extra, mono/core.toml): the TED raster's rate (a field of fewer than 288 lines = 60 Hz), the
     // standard of the A/V port's scan-out of the frame buffer (hdmi_out.v), quasi-static
-    output wire av_v60
+    output wire av_v60,
+    // T380 (layer2_extra): a toggle on sys_clk at every complete frame of the TED (c264_pixw frame_tgl); the HDMI timing follows it while Frame follow is On
+    output wire fr_tgl
 );
 
     wire c64_atn_i, c64_clk_i, c64_data_i;
@@ -346,7 +348,7 @@ module layer2_c264 #(
         .e_addr(e_addr), .e_cmd(e_cmd), .e_en(e_en), .e_rdy(e_rdy), .e_wdf_data(e_wdf_data), .e_wdf_mask(e_wdf_mask),
         .e_wdf_wren(e_wdf_wren),
         .tp_read_pin(c2n_read_i), .tp_sense_pin(c2n_sense_i), .tp_motor_on(tp_motor_on), .tp_write(tp_write), .tp_pin(tp_pin),
-        .av_hs(av_hs), .av_vs(av_vs)
+        .av_hs(av_hs), .av_vs(av_vs), .fr_tgl(fr_tgl)
     );
 
     // T259 D30 (D8): the A/V port's standard is the TED raster's rate: a field of fewer than 288 lines (between two rising edges of the vertical
