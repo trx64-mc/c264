@@ -25,7 +25,8 @@ seconds with NTSC: scrolling text hitches. With F5, tab Video, `Frame follow` `O
 
 - The rate is steady: the number of lines and the pixel clock stay, only the blanking at the end of the line gets a little longer or shorter. When a program makes the machine's
   picture a little longer or shorter, the rate glides there in small steps and the screen keeps its picture.
-- The screen syncs again once when you switch it. After that, after a start, a reset or the menu it can take up to 15 seconds until every picture is shown exactly once.
+- The screen syncs again when you switch it: once at the switch, once within a second when the rate is known, and once more when a program changes between PAL and NTSC. In 576p and 480p the picture can also jump by a few
+  pixels when a program changes the number of lines a lot. After that, after a start, a reset or the menu it can take up to 15 seconds until every picture is shown exactly once.
 - The modes at 50 Hz follow PAL (720p and 1080p also NTSC), the modes at 60 Hz follow NTSC. A mode that cannot follow is shown as with `Off`.
 - A screen that does not take the rate: switch back to `Off`; the picture is then the one of the older versions.
 
