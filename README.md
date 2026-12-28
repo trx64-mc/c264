@@ -62,7 +62,7 @@ The C64 Ultimate and the Ultimate 64 Elite II have two sockets for SID chips. Th
 SwinSID Ultimate, FPGASID or PDsid.
 
 1. Switch the board off and take it off the power supply. Put the chip into its socket, the notch as printed on the board. Switch on and start this core.
-2. Open F5, tab Audio. **SID in socket 1** and **SID in socket 2** show what the core has found. "None": nothing answers there; switch off and check the chip's seat.
+2. Open F5, tab Audio. **SID in socket 1** and **SID in socket 2** show what the core has found. "None" with six numbers: no chip was recognised; switch off and check the chip's seat. "Not detected" names the reason. For a report copy the row: the numbers say what the socket answered.
 3. Set **SID card** to Socket 1 or Socket 2. **SID card plays** says what you hear now. The BASIC program above plays it.
 
 | Row | Meaning |

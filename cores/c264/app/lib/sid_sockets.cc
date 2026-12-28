@@ -18,6 +18,9 @@ static bool g_new[2];
 static int g_state[2];                                             // the supply that is set now (SID_SOCKET_*), -1: a write was refused, not known
 static bool g_store;                                               // the types differ from the stored ones: sid_sockets_use writes them
 static bool g_bad;                                                 // a sequence did not end
+static const char *g_why = "not looked at";                        // no detection: the reason, for the rows (T371)
+struct Seen { bool looked; uint8_t fpga[2], sid[2], kick[6], saw[2]; };   // what the first look at a socket read, 0xFF where it was not read
+static Seen g_seen[2];
 
 const char *const sid_vol_names[SID_VOL_N] = {
     "Off", "-42 dB", "-36 dB", "-30 dB", "-27 dB", "-24 dB", "-18 dB", "-17 dB", "-16 dB", "-15 dB", "-14 dB", "-13 dB", "-12 dB", "-11 dB", "-10 dB", "-9 dB",
@@ -28,7 +31,20 @@ static const uint8_t vol_gain[SID_VOL_N] = {                       // u64cfg.cc 
 static const char *const type_names[SIDT_N] = { "None", "6581", "8580", "FPGASID", "SwinSID Ultimate", "ARMSID", "ARM2SID", "SidFx", "FPGASID Dukestah", "PDsid",
                                                 "SIDKick (Teensy)", "SIDKick Pico" };
 
-static const char *type_state(int s) { return g_ok ? type_names[g_type[s]] : "Not detected"; }
+// The row of a socket: the chip; without one the six bytes a SIDKick answers with ("53 4B 10 09 03 0F" is the pico), so a chip that was missed tells why
+static const char *type_state(int s)
+{
+    static char t[2][48];
+    const uint8_t *k = g_seen[s].kick;
+    if (!g_ok) {
+        snprintf(t[s], sizeof(t[s]), "Not detected: %s", g_why);
+    } else if (g_type[s] == SIDT_NONE && g_seen[s].looked) {
+        snprintf(t[s], sizeof(t[s]), "None (%02X %02X %02X %02X %02X %02X)", k[0], k[1], k[2], k[3], k[4], k[5]);
+    } else {
+        return type_names[g_type[s]];
+    }
+    return t[s];
+}
 bool sid_sockets_checked(void) { return g_ok; }
 const char *sid_sockets_type_name(int type) { return type >= 0 && type < SIDT_N ? type_names[type] : "?"; }
 int sid_sockets_type(int s) { return s == 0 || s == 1 ? g_type[s] : 0; }
@@ -106,6 +122,10 @@ static int detect_fpgasid(int s)
     uint8_t id1 = sr_rd(s, 0), id2 = sr_rd(s, 1);
     sr_wr(s, 25, 0x00);
     sr_wr(s, 26, 0x00);
+    if (!g_seen[s].looked) {
+        g_seen[s].fpga[0] = id1;
+        g_seen[s].fpga[1] = id2;
+    }
     return id1 == 0x1D && id2 == 0xF5 ? SIDT_FPGASID : 0;
 }
 
@@ -117,6 +137,12 @@ static int detect_remakes(int s)
     wait_ms(10);
     uint8_t id1 = sr_rd(s, 27); delay_us(10);
     uint8_t id2 = sr_rd(s, 28); delay_us(10);
+    const bool first = !g_seen[s].looked;
+    if (first) {
+        g_seen[s].looked = true;
+        g_seen[s].sid[0] = id1;
+        g_seen[s].sid[1] = id2;
+    }
     if (id1 == 'S' && id2 == 'W') {
         sr_wr(s, 29, 0);
         return SIDT_SWINSID;
@@ -142,6 +168,9 @@ static int detect_remakes(int s)
         v[i] = sr_rd(s, 0x1d);
     }
     sr_wr(s, 0x1f, 0xfd);
+    if (first) {
+        memcpy(g_seen[s].kick, v, sizeof(g_seen[s].kick));
+    }
     static const uint8_t pico[] = { 0x53, 0x4b, 0x10, 0x09, 0x03, 0x0f };
     static const uint8_t teen[] = { 0x53, 0x49, 0x44, 0x4b, 0x09, 0x03, 0x0b };
     if (!memcmp(v, pico, sizeof(pico))) {
@@ -163,6 +192,8 @@ static int detect_osc3(int s)
         p[x] = r[0];
         p[16 + x] = r[1];
     }
+    g_seen[s].saw[0] = p[1];
+    g_seen[s].saw[1] = p[17];
     return sid_osc3_type(p);
 }
 
@@ -252,15 +283,20 @@ void sid_sockets_start(bool keep)
         return;
     }
     if (g_api->ctx && (g_api->ctx->state() & (CTX_STARTED | CTX_FROZEN))) {
-        return;                                                    // never beside a running machine; the types stay None
+        g_why = "machine was running";                             // never beside a running machine; the types stay None
+        return;
     }
     g_done = true;
     DRV_sid_sockets_en_WR(0);
     const SidSupply off = sid_supply(SIDT_NONE, false);
+    memset(g_seen, 0xFF, sizeof(g_seen));
+    g_seen[0].looked = g_seen[1].looked = false;
     bool safe = supply(0, off);
     safe = supply(1, off) && safe;
-    if (!safe || DRV_sid_sockets_ident_RD() != 0x53) {
-        g_api->log("[sid] no detection: the sockets stay off");
+    const uint8_t id = DRV_sid_sockets_ident_RD();
+    if (!safe || id != 0x53) {
+        g_why = safe ? "no socket bus" : "supply refused";
+        logf2("[sid] no detection, the sockets stay off: supplies switched off %d, ident of the bus 0x%02X (0x53)", safe, id);
         return;
     }
     DRV_port_lock_release_WR(1);
@@ -270,7 +306,15 @@ void sid_sockets_start(bool keep)
     detect(t);
     DRV_sid_sockets_ctrl_WR(0);
     DRV_port_lock_release_WR(0);
+    for (int s = 0; s < 2; s++) {
+        const Seen &e = g_seen[s];
+        char l[160];
+        snprintf(l, sizeof(l), "[sid] socket %d read: FPGASID %02X %02X, SID %02X %02X, SIDKick %02X %02X %02X %02X %02X %02X, saw %02X %02X", s + 1, e.fpga[0], e.fpga[1], e.sid[0], e.sid[1],
+                 e.kick[0], e.kick[1], e.kick[2], e.kick[3], e.kick[4], e.kick[5], e.saw[0], e.saw[1]);
+        g_api->log(l);
+    }
     if (g_bad) {
+        g_why = "bus did not answer";
         g_api->log("[sid] the detection did not end: the sockets stay off");
         return;
     }

@@ -166,7 +166,7 @@ static void lib_new(Board *b, CoreCtx *c)          // the application starts: it
 {
     g_b = b; g_c = c;
     b->shadow = b->pins = 0; b->lock = 0; b->stuck = false; memset(b->reg, 0, 16);
-    g_done = g_ok = g_bad = g_store = false;
+    g_done = g_ok = g_bad = g_store = false; g_why = "not looked at"; memset(g_seen, 0, sizeof(g_seen));
     for (int s = 0; s < 2; s++) { g_type[s] = 0; g_new[s] = false; g_state[s] = SID_SOCKET_OFF; }
     t_sys.size = sizeof(t_sys); t_sys.sleep_ms = a_sleep; t_sys.delay_us = a_us;
     t_set.size = sizeof(t_set); t_set.extra_get = a_get; t_set.extra_set = a_set;
@@ -540,10 +540,24 @@ int main()
         a.row("SID card", 3);
         CHECK_STR(a.plays(), "SIDKick Pico in socket 1");
         CHECK_STR(t_rec.states[0].get(0), "SIDKick Pico");
-        CHECK_STR(t_rec.states[1].get(0), "None");
+        CHECK_STR(t_rec.states[1].get(0), "None (FF FF FF FF FF FF)");
         Board e; e.stuck_at = 0; lib_new(&e, 0); sid_sockets_start(true);
-        CHECK_STR(t_rec.states[0].get(0), "Not detected");
+        CHECK_STR(t_rec.states[0].get(0), "Not detected: bus did not answer");
         CHECK(!sid_sockets_checked());
+        // T371: a socket without a named chip says what was read, a detection that did not run why
+        Board u; u.chip[0].kind = SIDT_KICK_PICO; u.bad_read = 0; lib_new(&u, 0); sid_sockets_start(true);
+        CHECK_STR(t_rec.states[0].get(0), "SIDKick Pico");
+        int hit = 0;
+        for (int n = 0; n < 60 && !hit; n++) {                                                        // one of its six bytes is another one: no name, the six bytes stand in the row
+            Board w; w.chip[0].kind = SIDT_KICK_PICO; w.bad_read = n; w.bad_val = 0xE3; lib_new(&w, 0); sid_sockets_start(true);
+            hit = !strcmp(t_rec.states[0].get(0), "None (53 4B 10 E3 03 0F)");
+        }
+        CHECK(hit);
+        Board f; f.refuse_from = 0; f.refuse_n = 3; lib_new(&f, 0); sid_sockets_start(true);
+        CHECK_STR(t_rec.states[1].get(0), "Not detected: supply refused");
+        CoreCtx run; memset(&run, 0, sizeof(run)); run.started = true;
+        Board g; lib_new(&g, &run); sid_sockets_start(true);
+        CHECK_STR(t_rec.states[0].get(0), "Not detected: machine was running");
         bad += b.bad;
     }
     CHECK_EQ(bad, 0);
