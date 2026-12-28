@@ -1,8 +1,8 @@
 # The Commodore 264 core of TRX64U-MultiCore as the core application sees it in ue2emu (the layout of cores/vc20/app/ue2emu.toml). Registers from
 # cores/c264/rtl/trx/c264_regs.v (cores/c264/app/gateware.toml); layer2_c264.v builds it with ID_TRX2 0.
+# No mode_req here: the emulator of the pipeline (ci/images.env) refuses the key. For the row `Frame follow` in a local picture add mode_req = "amiga" after id (ue2emu 0.8.0 or later).
 name = "c264"
 id = "C264"                  # c264_regs.v:126
-mode_req = "amiga"           # mono/host/mode_req.v is the copy with Frame follow (version 4), the one of the Amiga cores
 board = "multicore"          # the ICAP loader answers 0x7A: the multicore profile, "Return to host menu"
 
 [regs]
