@@ -23,7 +23,8 @@ The 264 series with its TED, drive A as a 1541, 1571 or 1581 and the datasette p
 A Plus/4 makes 49.86 pictures a second (PAL) or 59.92 (NTSC), the HDMI output 50.12 or 59.83 (1080p). So a picture is shown twice about every four seconds with PAL, and one is left out about every ten
 seconds with NTSC: scrolling text hitches. With F5, tab Video, `Frame follow` `On` the HDMI output runs at the machine's own rate and shows every picture exactly once.
 
-- The rate is steady: the number of lines and the pixel clock stay, only the blanking at the end of the line gets a little longer or shorter.
+- The rate is steady: the number of lines and the pixel clock stay, only the blanking at the end of the line gets a little longer or shorter. When a program makes the machine's
+  picture a little longer or shorter, the rate glides there in small steps and the screen keeps its picture.
 - The screen syncs again once when you switch it. After that, after a start, a reset or the menu it can take up to 15 seconds until every picture is shown exactly once.
 - The modes at 50 Hz follow PAL (720p and 1080p also NTSC), the modes at 60 Hz follow NTSC. A mode that cannot follow is shown as with `Off`.
 - A screen that does not take the rate: switch back to `Off`; the picture is then the one of the older versions.
