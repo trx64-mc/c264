@@ -146,14 +146,22 @@ reg_bind = { reg = "c264_media.tape_pin", mask = 0x13, bytes = [0x00, 0x13] }
 [[core_setting]]
 key = "SID card"
 group = "audio"
-values = ["Off", "6581", "8580"]
-reg_bind = { reg = "c264_sid.chip", mask = 0x03 }
+values = ["Off", "6581", "8580", "Socket 1", "Socket 2", "Sockets 1 and 2 (stereo)"]
+apply = "c264.set_sid"
 
 [[core_setting]]
 key = "SID address"
 group = "audio"
 values = ["$FD40 and $FE80", "$FD40", "$FE80", "$D400, $FD40, $FE80"]
-reg_bind = { reg = "c264_sid.addr", mask = 0x03 }
+apply = "c264.set_sidaddr"
+show_state = "c264.sid_one"
+
+[[core_setting]]
+key = "Stereo addresses"
+group = "audio"
+values = ["$FD40 and $FE80", "$FD40 and $D420", "$D400/$FD40 and $FE80", "$D400/$FD40 and $D420"]
+apply = "c264.set_sidtwo"
+show_state = "c264.sid_two"
 
 [[core_setting]]
 key = "SID clock"
@@ -166,6 +174,15 @@ key = "DigiBlaster"
 group = "audio"
 values = ["Off", "On"]
 reg_bind = { reg = "c264_sid.digi", mask = 0x01 }
+lock_state = "c264.sid_nodac"
+
+[[core_setting]]
+key = "Socket volume"
+group = "audio"
+values = ["Off", "-42 dB", "-36 dB", "-30 dB", "-27 dB", "-24 dB", "-18 dB", "-17 dB", "-16 dB", "-15 dB", "-14 dB", "-13 dB", "-12 dB", "-11 dB", "-10 dB", "-9 dB", "-8 dB", "-7 dB", "-6 dB", "-5 dB", "-4 dB", "-3 dB", "-2 dB", "-1 dB", "0 dB", "+1 dB", "+2 dB", "+3 dB", "+4 dB", "+5 dB", "+6 dB"]
+default = 24
+apply = "c264.set_sidvol"
+show_state = "c264.sid_sock"
 
 # T332 D3: Auto is the 1541 until a disk needs another drive (.d71, .g71: the 1571; .d81: the 1581)
 [[core_setting]]

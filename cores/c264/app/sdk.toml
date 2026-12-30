@@ -24,7 +24,7 @@ base_blocks = ["cart_regs", "icap_id", "icap_data", "icap_enable", "icap_count",
 name = "c264"
 sources = ["c264.cc"]
 headers = ["c264_regs.h", "hk_defaults.h"]
-needs = ["cbm1541", "cbmrun"]
+needs = ["cbm1541", "cbmrun", "sid_sockets"]
 # T239.5 D4: the tests of the library, by the step of the matrix (units of tests/coreapp/run.sh, built as this app: c264app, the group c264): unit = 2 unit tests (c264 the descriptor against the model of its
 # register block and the 16 KB aperture), service = 8 mock bitstream -> service (c264_descgen the record compiled from desc.toml against the descriptor, c264_romreq the ROM rows in the host's table,
 # c264_mounts the media engine's mounts of the drive and the cartridge image, c264_joyswap its own joystick key), ui = 9 service -> UI (c264_ledcores the LED setting of the core's record,
@@ -32,9 +32,15 @@ needs = ["cbm1541", "cbmrun"]
 # the REST and RPC transports make (svc_call; c264_memops) and the reach of its declaration over the UI service (c264_uicover). T239.5 D13: these are the 264's cases of the shared tests (TEST_APP_C264).
 tests = { unit = ["c264", "c264_sidsock"], service = ["c264_descgen", "c264_romreq", "c264_mounts", "c264_joyswap", "c264_follow"], ui = ["c264_ledcores", "c264_desc", "c264_hotkeys", "c264_keywalk"], api = ["c264_memops", "c264_uicover"] }
 
-# lib/sid_sockets.cc (the SID chips in the board's sockets) is no library of this app: nothing links it until #543. Its unit test c264_sidsock runs. Its library entry, the menu nodes and
-# the rows are in commit 45b6a2e.
-
+# The SID chips in the board's sockets: detection, supply, level (cores/common/sid_sockets is its gateware). For any core; menu.toml shows its states in F5 Audio.
+[[library]]
+name = "sid_sockets"
+sources = ["sid_sockets.cc"]
+headers = ["sid_sockets.h"]
+menu = "menu.toml"
+register = "sid_sockets_register"
+heap_keep = 0
+heap_peak = 0
 # Drive A on the IEC bus (the C264's cbm_drive_l2: 1541, 1571, 1581): the shared library, the same sources as trx64u's app links (S12)
 [[library]]
 name = "cbm1541"

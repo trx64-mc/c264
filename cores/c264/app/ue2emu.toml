@@ -10,6 +10,7 @@ board = "multicore"          # the ICAP loader answers 0x7A: the multicore profi
 0x0C6 = 0xD0                 # FB_BASE 0x01D00000 (c264_regs.v:94, its reset value)
 0x0C7 = 0x01
 0x0CA = 0x10                 # FB_STRIDE 0x00100000 (c264_regs.v:95)
+0x0D0 = 0x53                 # the ident of the SID sockets' registers (sid_sockets.v): the detection runs and finds two empty sockets
 
 [handover]
 core = "Commodore 264 (C16, Plus/4)"   # the manifest's name
