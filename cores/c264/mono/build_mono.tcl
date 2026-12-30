@@ -101,10 +101,54 @@ read_xdc $hd/gtp_pins.xdc
 read_xdc $hd/usb_pins.xdc
 read_xdc ../cores/c264/mono/avid_pins.xdc
 
+# #543: synthesis once dropped the memory of the bytes read from the SID sockets (res_m of sid_sockets.v) without a message. This stops the build when its 128 flip-flops, their
+# way from the SLOT_DATA pads or their way to a register that reads them is missing, or when nothing is left of seq_m. What can also be a harmless netlist is a warning.
+# The cells of the registers that a pin or port ends at:
+proc c264_ends {from} {
+  set cells {}
+  foreach p [all_fanout -quiet -flat -endpoints_only -trace_arcs all $from] {
+    if {[string last / $p] > 0} { lappend cells [string range $p 0 [string last / $p]-1] }
+  }
+  return [lsort -unique $cells]
+}
+proc c264_check_sockets {} {
+  set bad {}
+  set warn {}
+  set ff [get_cells -quiet -hier -filter {NAME =~ *res_m_reg* && REF_NAME =~ FD*}]
+  set nseq [llength [get_cells -quiet -hier -filter {NAME =~ *seq_m_reg*}]]
+  if {[llength $ff] < 128} { lappend bad "[llength $ff] of 128 flip-flops res_m_reg" }
+  if {$nseq == 0} { lappend bad "no cell seq_m_reg" }
+  if {[llength $ff] > 0} {
+    # a pad ends at 16 of them; one that ends nowhere means the query failed (the machine's rd_data hangs on the same pads)
+    for {set b 0} {$b < 8} {incr b} {
+      set ends [c264_ends [get_ports "SLOT_DATA\[$b\]"]]
+      set n [llength [lsearch -all -glob $ends *res_m_reg*]]
+      if {[llength $ends] == 0} { lappend warn "SLOT_DATA $b: no endpoint found" } elseif {$n < 16} { lappend bad "SLOT_DATA $b reaches $n of 16 res_m_reg" }
+    }
+    # an enable at 0 never writes; one at 1 can be a hold through D
+    foreach p [get_pins -quiet -of_objects $ff -filter {REF_PIN_NAME == CE}] { lappend ce([get_property -quiet TYPE [get_nets -quiet -of_objects $p]]) $p }
+    if {[info exists ce(GROUND)]} { lappend bad "[llength $ce(GROUND)] res_m_reg with the clock enable at 0" }
+    if {[info exists ce(POWER)]} { lappend warn "[llength $ce(POWER)] res_m_reg with the clock enable at 1" }
+    # each is read by a register outside res_m, by its name q_reg of c264_regs.v
+    set dead 0
+    set other {}
+    foreach c $ff {
+      set to [lsearch -all -inline -not -glob [c264_ends [get_pins -of_objects $c -filter {REF_PIN_NAME == Q}]] *res_m_reg*]
+      if {[llength $to] == 0} { incr dead } elseif {[lsearch -glob $to */regs/q_reg*] < 0} { lappend other {*}$to }
+    }
+    if {$dead} { lappend bad "$dead res_m_reg that no register reads" }
+    if {[llength $other]} { lappend warn "res_m_reg read by other registers than regs/q_reg: [lrange [lsort -unique $other] 0 7]" }
+  }
+  puts "=== #543: SID sockets: [llength $ff] flip-flops res_m_reg, $nseq cells seq_m_reg"
+  foreach w $warn { puts "WARNING: #543: $w" }
+  if {[llength $bad]} { error "#543: the memories of the SID sockets are not whole after synthesis: [join $bad {; }]" }
+}
+
 set incs [list $core $hd $rsid/reDIP-SID/gateware]
 synth_design -top top -part $part -generic FPGA_TYPE=$fpga_type -include_dirs $incs {*}$synth_defs
 report_utilization -file $bdir/utilization_synth.rpt
 report_utilization -hierarchical -hierarchical_depth 8 -file $bdir/utilization_hier_synth.rpt
+c264_check_sockets
 write_checkpoint -force $bdir/synth.dcp
 puts "=== T164 mono: synthesis done"
 if {$stop eq "synth"} { return }

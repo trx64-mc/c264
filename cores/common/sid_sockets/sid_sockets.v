@@ -8,6 +8,7 @@
 //                        cycles: the 6581 / 8580 test counts cycles between its accesses.
 //   registers (cpu_clk)  0 ident $53   1 en b1:0   2 ctrl b0 detection, b1 split (SLOT_SID_ADDR idles high and follows req_a)   3 seq W the last index, starts; R b7 busy
 //                        4 ptr   5 op b7 read, b5 socket, b4:0 register   6 data W stores op and data at ptr, ptr + 1; R the byte read at ptr
+//                        ($A5 until a read has stored one: the detection takes the same value everywhere for no chip, never for a 6581, which would get 12 V)
 //                        8-B gains socket 1 right, left, socket 2 right, left ($80 = 0 dB), as mixer bytes 4-7 of the firmware
 // After power on and cpu_rst nothing is enabled, the bus is released, both selects are high and the gains are 0. The supply of a socket is not here: board.sid_socket.
 `timescale 1ns / 1ps
@@ -58,7 +59,9 @@ module sid_sockets (
     reg        done_t = 1'b0;               // clk
     (* ASYNC_REG = "TRUE" *) reg [1:0] dn_s = 2'b00;
     (* ram_style = "distributed" *) reg [14:0] seq_m [0:15];     // {read, socket, register, data}
-    (* ram_style = "distributed" *) reg [7:0]  res_m [0:15];
+    // The bytes read, 16 x 8: a vector and not an array, so it is flip-flops with a start value. As distributed RAM it was missing in the built netlist and every read gave 00
+    // (Jondalar/TRX64U-MultiCore#543). DONT_TOUCH holds through place and route; mono/build_mono.tcl checks the cells after synthesis.
+    (* DONT_TOUCH = "TRUE" *) reg [127:0] res_m = {16{8'hA5}};
     wire busy = go_t ^ dn_s[1];
     assign gains = gain_r;
     always @(posedge cpu_clk) begin
@@ -90,7 +93,7 @@ module sid_sockets (
             4'h3: cw_rdata = {busy, 7'd0};
             4'h4: cw_rdata = {4'd0, ptr};
             4'h5: cw_rdata = op_r;
-            4'h6: cw_rdata = res_m[ptr];
+            4'h6: cw_rdata = res_m[{ptr, 3'd0} +: 8];
             4'h8: cw_rdata = gain_r[7:0];
             4'h9: cw_rdata = gain_r[15:8];
             4'hA: cw_rdata = gain_r[23:16];
@@ -159,7 +162,7 @@ module sid_sockets (
         end
         // the sequence
         if (go_s[2] ^ go_s[1]) begin sq <= 1'b1; sq_i <= 4'd0; end
-        if (h_sq & end_rd) res_m[sq_i] <= p_d_i;
+        if (h_sq & end_rd) res_m[{sq_i, 3'd0} +: 8] <= p_d_i;
         if (h_sq & (tk == 5'd19)) begin
             h_sq <= 1'b0;
             if (sq_i == last_r) begin sq <= 1'b0; done_t <= go_s[2]; end
