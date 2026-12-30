@@ -4,11 +4,16 @@ The Commodore 264 series (C16, C116, Plus/4) for TRX64U MultiCore on the C64 Ult
 
 | Core | Folder | Version |
 |---|---|---|
-| Commodore 264 (C16, Plus/4) | `cores/c264/` | 0.6.0 |
+| Commodore 264 (C16, Plus/4) | `cores/c264/` | 0.7.0 |
 
 Each core is a large core: its own bitstream, its own `.cor`, its own app. State in the registry: maintained.
 
 The 264 series with its TED, drive A as a 1541, 1571 or 1581 and the datasette port. The picture goes to HDMI and to the A/V port.
+
+## New in 0.7.0
+
+- A real SID in the board's sockets: F5, tab Audio, shows the chip the core has found in each socket, and **SID card** plays it. See [below](#a-real-sid-in-the-boards-sockets)
+  ([#543](https://github.com/Jondalar/TRX64U-MultiCore/issues/543)).
 
 ## New in 0.6.0
 
