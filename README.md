@@ -14,6 +14,7 @@ The 264 series with its TED, drive A as a 1541, 1571 or 1581 and the datasette p
 
 - A real SID in the board's sockets: F5, tab Audio, shows the chip the core has found in each socket, and **SID card** plays it. See [below](#a-real-sid-in-the-boards-sockets)
   ([#543](https://github.com/Jondalar/TRX64U-MultiCore/issues/543)).
+- With a SIDKick in a socket, **SIDKick mode** (F5, tab Audio) chooses 6581, 8580 or 8580 DigiBoost for this core, without writing to the chip's flash.
 
 ## New in 0.6.0
 
@@ -79,6 +80,7 @@ SwinSID Ultimate, FPGASID or PDsid.
 | Stereo addresses | in its place while two SIDs play: the first at `$FD40`, or at `$D400` (writes only) and `$FD40`; the second at `$FE80` or `$D420` (writes only) |
 | SID clock | Plus/4 or C64, as with the emulated SID |
 | Socket volume | the chip's level; 0 dB is the normal one. If it is too loud beside the TED, turn it down here |
+| SIDKick mode | only with a SIDKick (pico or Teensy) in a socket: As in the chip (default), 6581, 8580, 8580 DigiBoost. It sets the chip's first SID; the chip's flash is never written, so after a restart of the chip it has its own setting again. The state row of the socket names the mode |
 
 You do not set the voltage. The core looks at the chips at every start, with their supply switched off, and gives 12 V to a chip only when it has answered as a 6581 twice; every
 other chip gets 9 V, and a socket that does not play gets nothing. A 6581 that was not there at the last start stays off with the message "SID changed. Please review settings":
@@ -87,7 +89,7 @@ check the name in the row, then choose the socket again.
 Sockets 1 and 2 (stereo) plays one chip on each side. With a SIDKick pico, FPGASID or ARM2SID in socket 1 and nothing found in socket 2 it plays both SIDs of that one chip. This needs the chip's address wire on the board's header "SID A[5..9]", and the chip itself set to two SIDs; the core cannot see whether they are there. Without them you hear one SID with the notes of both. Do not
 change chips while the board is on. After "Boot safe graphics mode" the core keeps nothing about the chips, so the next normal start may ask about a new 6581 again.
 
-Not supported: pages for a replacement chip's own settings (they stay as they are in the chip), the FM sound of the SIDKick, and the DigiBlaster together with a chip in a socket.
+Not supported: the other settings of a replacement chip (they stay as they are in the chip), the FM sound of the SIDKick, and the DigiBlaster together with a chip in a socket.
 
 ## ROMs
 
