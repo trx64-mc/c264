@@ -1,7 +1,7 @@
 // T380 bench: Frame follow of mono/host/hdmi_timing.v at full size with the rates of the Commodore 264 (Verilator); trx64-mc/amiga's tb_follow.cpp (T370) with this core's runs. A model of
 // the core gives its frame ends (jitter; PAL 312 lines, NTSC 262 lines, a pause as for the menu); a model of the application shows a frame 0.3 .. 6 ms after its end at the next output frame. The
 // scaler's one align pulse of the 1080p rows comes early in the first frame, as in hdmi_out.v. Checked on every output frame: the number of lines is the row's (but in the long frame of a
-// jump), its lines differ by at most one pixel, sync pulse, back porch and active area are the row's; and per phase, once locked: the frame's length holds within a few pixels, no core frame is
+// jump), the vertical sync changes only where the sync pulse starts (T390 D1), its lines differ by at most one pixel, sync pulse, back porch and active area are the row's; and per phase, once locked: the frame's length holds within a few pixels, no core frame is
 // shown twice or not at all (counted and printed for a phase that does not follow as well, where it is what the rates make of it). A followed row's sync pulse begins at cx 4 (where the data island's preamble begins) and its front porch is 8 pixels or more.
 // The steps: a phase without a long frame of its own (longs 0) is checked from its first frame on, the settling included: no line longer or shorter by more than one pixel than in the frame
 // before, the frame's length by at most 1/8 pixel a line, by at most 2 pixels a line within 16 frames. The last two runs before Off are for a program that
@@ -30,7 +30,7 @@ static void run(const Run &r)
     const double clkhz = r.pix * r.gear;
     double now = 0, ev = 5000, evj = 5000; long core = 0, shown = 0, avail_n = 0; bool fa = false;
     double avail_t = 0; long pend = 0;
-    int pcy = -1; bool php = false, pde = false; long x = 0, lmin = 1 << 30, lmax = 0, flen = 0; int lines = 0, act = 0, hsw = 0, bp = 0, dew = 0, fp = 0, at = -1, fpmin = 1 << 30; bool vsync = false;
+    int pcy = -1; bool php = false, pde = false; long x = 0, lmin = 1 << 30, lmax = 0, flen = 0; int lines = 0, act = 0, hsw = 0, bp = 0, dew = 0, fp = 0, at = -1, fpmin = 1 << 30; bool pvs = false;
     bool started = false;
     unsigned jumps = 0;
     long pmin = 0, pmax = 0, prev = 0, hist[16] = {0}; int seen = 0;     // the line and the length of the frame before, of the last 16; whole frames since the last long one
@@ -105,6 +105,8 @@ static void run(const Run &r)
                 pcy = d.cy;
             }
             const bool hp = d.hs == (r.row == 12 || r.row == 6 || r.row == 10 || r.row == 0 ? 0 : 1);
+            if (started && (bool)d.vs != pvs && !(hp && !hsw)) bad("the vertical sync changes away from the sync pulse's start, at cx", d.cx, at);   // T390 D1
+            pvs = d.vs;
             if (hp && !hsw) { at = d.cx; fp = x; }
             if (hp) hsw++; else if (hsw && !d.de && !dew) bp++;
             if (d.de) dew++;

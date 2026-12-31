@@ -1,5 +1,5 @@
 // T380 bench: with Frame follow Off the HDMI timing is the one of before. The generator of mono/host/hdmi_timing.v (FOLLOW 1, fol 0) beside the one this core had until 0.5.0
-// (run_follow.sh takes it out of git as hdmi_timing_old), clock by clock: every output, for the nine rows the application asks for, two frames and an align pulse in the second.
+// (run_follow.sh takes it out of git as hdmi_timing_old and gives it T390 D1's vertical sync), clock by clock: every output, for the nine rows the application asks for, two frames and an align pulse in the second.
 `timescale 1ns/1ps
 module tb_c264_same (input wire clk, input wire rst, input wire [3:0] mode, input wire align, input wire tgl, output wire run, output wire [11:0] cx, output wire [10:0] cy, output reg bad);
     wire a_v, b_v, a_al, b_al, a_ce, b_ce, a_de, b_de, a_hs, b_hs, a_vs, b_vs, b_run;

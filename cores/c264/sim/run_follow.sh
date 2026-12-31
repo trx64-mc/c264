@@ -10,7 +10,12 @@ mkdir -p "$out/old"
 iverilog -g2012 -I"$hd" -o "$out/modereq.vvp" "$here/tb_c264_modereq.v" "$hd/mode_req.v"
 vvp -n "$out/modereq.vvp" | tee "$out/modereq.log"
 grep -q "^PASS" "$out/modereq.log"
-(cd "$here" && git show $OLD:./../mono/host/hdmi_timing.v) | sed 's/^module hdmi_timing (/module hdmi_timing_old (/' > "$out/old/hdmi_timing_old.v"
+(cd "$here" && git show $OLD:./../mono/host/hdmi_timing.v) | sed -e 's/^module hdmi_timing (/module hdmi_timing_old (/' \
+  -e 's/vs <= (vc >= vs0 \&\& vc < vs1) ? vpol : ~vpol;/vs <= (hc == hs0 ? vc >= vs0 \&\& vc < vs1 : vs_on) ? vpol : ~vpol; vs_on <= (hc == hs0 ? vc >= vs0 \&\& vc < vs1 : vs_on) \&\& !do_align;/' \
+  -e 's/vs <= 1.b0; cx <=/vs <= 1'\''b0; vs_on <= 1'\''b0; cx <=/' \
+  -e 's/^\( *\)reg  \[11:0\] hc = 12.d0;/&\
+\1reg         vs_on = 1'\''b0;/' > "$out/old/hdmi_timing_old.v"
+# T390 D1 moved the vertical sync of every row to the sync pulse's start: the old generator gets the same three lines, so everything else stays compared clock by clock
 (cd "$here" && git show $OLD:./../mono/host/hdmi_modes.vh) > "$out/old/hdmi_modes.vh"
 build() { # <dir> <program> <top> <files...>
   d=$out/$1; p=$2; t=$3; shift 3
