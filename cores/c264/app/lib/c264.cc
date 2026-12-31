@@ -33,6 +33,8 @@ struct C264State {
     uint8_t have_k, have_nk;                            // supplied: the PAL / the NTSC KERNAL
     uint8_t kernal_applied;
     uint8_t sid_card, sid_addr, sid_two, sid_vol, sid_route;      // the settings of the SID card; what SID_SOCK holds
+    uint8_t sid_kick, sid_on;                           // the setting SIDKick mode (0 as in the chip); the sockets that play
+    bool released;                                      // the machine's reset is released: a SIDKick's mode written now stays
     uint8_t kernal[C264_ROM_BYTES], nkernal[C264_ROM_BYTES];
 };
 
@@ -114,12 +116,25 @@ static int sid_apply(CoreCtx *c)
     c->io->wr(C264_SID_ADDR, (route & 4) ? ((st->sid_two & 2) ? 3 : 1) : st->sid_addr);
     c->io->wr(C264_SID_SOCK, route);
     st->sid_route = route;
+    st->sid_on = (uint8_t)on;
+    if (st->released) {
+        sid_sockets_kick_mode(st->sid_on, st->sid_kick - 1);
+    }
     return OPE_OK;
 }
 static int op_set_sid(CoreCtx *c, const OpArgs &a, OpOut &) { c264_state(c)->sid_card = (uint8_t)a.i(0); return sid_apply(c); }
 static int op_set_sidaddr(CoreCtx *c, const OpArgs &a, OpOut &) { c264_state(c)->sid_addr = (uint8_t)a.i(0); return sid_apply(c); }
 static int op_set_sidtwo(CoreCtx *c, const OpArgs &a, OpOut &) { c264_state(c)->sid_two = (uint8_t)a.i(0); return sid_apply(c); }
 static int op_set_sidvol(CoreCtx *c, const OpArgs &a, OpOut &) { c264_state(c)->sid_vol = (uint8_t)a.i(0); return sid_apply(c); }
+static int op_set_sidkick(CoreCtx *c, const OpArgs &a, OpOut &)
+{
+    C264State *st = c264_state(c);
+    st->sid_kick = (uint8_t)a.i(0);
+    if (st->released) {
+        sid_sockets_kick_mode(st->sid_on, st->sid_kick - 1);
+    }
+    return OPE_OK;
+}
 static const ArgSpec sid_arg[] = { ARG_INT("value", 0, 5) };
 static const ArgSpec sidaddr_arg[] = { ARG_INT("value", 0, 3) };
 static const ArgSpec sidvol_arg[] = { ARG_INT("value", 0, SID_VOL_N - 1) };
@@ -127,6 +142,7 @@ static const ArgSpec sidvol_arg[] = { ARG_INT("value", 0, SID_VOL_N - 1) };
 static const char *sid_one(CoreCtx *c) { return (c264_state(c)->sid_route & 4) ? 0 : "yes"; }
 static const char *sid_two(CoreCtx *c) { return (c264_state(c)->sid_route & 4) ? "yes" : 0; }
 static const char *sid_sock(CoreCtx *c) { return c264_state(c)->sid_card >= 3 ? "yes" : 0; }
+static const char *sid_kick_shown(CoreCtx *) { return sid_sockets_kick() ? "yes" : 0; }
 static const char *sid_nodac(CoreCtx *c) { return c264_state(c)->sid_card >= 3 ? "Not with a SID in a socket" : 0; }
 static const char *sid_plays(CoreCtx *c)
 {
@@ -157,9 +173,10 @@ static const char *sid_plays(CoreCtx *c)
 static const char *const sidadr_names[]  = { "$FD40 and $FE80", "$FD40", "$FE80", "$D400, $FD40, $FE80" };
 static const char *const sidclk_names[]  = { "Plus/4", "C64" };
 static const char *const digi_names[]    = { "Off", "On" };
+static const char *const sidkick_names[] = { "As in the chip", "6581", "8580", "8580 DigiBoost" };
 static const RegBind b_sidclk  = { C264_SID_CLOCK, 0, 1, 0 };
 static const RegBind b_digi    = { C264_SID_DIGI, 0, 1, 0 };
-static const Setting settings[11 + CBM1541_NSETTINGS + CBM_MODEL_NSETTINGS] = {
+static const Setting settings[12 + CBM1541_NSETTINGS + CBM_MODEL_NSETTINGS] = {
     { KEY_MODEL, model_names, 2, 1, WHEN_RESET, 0, &b_model, 0, 0, 0, 0, "Model" },
     { KEY_RAM,   ram_names,   2, 1, WHEN_RESET, 0, &b_ram, 0, 0, 0, 0, "RAM" },
     { KEY_SYSMODE, sysmode_names, 2, 0, WHEN_RESET, "c264.set_sysmode", 0, 0, 0, 0, 0, 0 },
@@ -171,6 +188,7 @@ static const Setting settings[11 + CBM1541_NSETTINGS + CBM_MODEL_NSETTINGS] = {
     { "SID clock", sidclk_names, 2, 0, WHEN_LIVE, 0, &b_sidclk, 0, "audio" },
     { "DigiBlaster", digi_names, 2, 0, WHEN_LIVE, 0, &b_digi, 0, "audio", 0, 0, 0, "c264.sid_nodac" },
     { "Socket volume", sid_vol_names, SID_VOL_N, SID_VOL_0DB, WHEN_LIVE, "c264.set_sidvol", 0, 0, "audio", 0, "c264.sid_sock" },
+    { "SIDKick mode", sidkick_names, 4, 0, WHEN_LIVE, "c264.set_sidkick", 0, 0, "audio", 0, "c264.sid_kick" },
     CBM_MODEL_SETTING,
     CBM1541_SETTINGS,
 };
@@ -276,6 +294,7 @@ static const RomSpec roms[8] = {
 static int c264_init(CoreCtx *c, char *, int)
 {
     cbm_run_clear(&c264_state(c)->run);                // a reset ends a program that was still waiting for READY
+    c264_state(c)->released = false;
     c->io->mode_reset(true);
     if (c->drive) {
         ((CbmDrive *)c->drive)->machine_reset();        // T170 F1 (#278): drive A resets with the machine, also when the menu holds both (a reset from the menu)
@@ -286,6 +305,10 @@ static int c264_init(CoreCtx *c, char *, int)
 static int c264_release(CoreCtx *c, char *, int)
 {
     c->io->mode_reset(false);
+    C264State *st = c264_state(c);
+    st->released = true;
+    sid_sockets_chip_reset();                          // the reset restarted a SIDKick with the mode of its flash: the row's is written again
+    sid_sockets_kick_mode(st->sid_on, st->sid_kick - 1);
     return 0;
 }
 
@@ -479,6 +502,8 @@ static void c264_register(OpRegistry &r)
     r.add_op("c264.set_sidaddr", sidaddr_arg, 1, op_set_sidaddr);
     r.add_op("c264.set_sidtwo", sidaddr_arg, 1, op_set_sidtwo);
     r.add_op("c264.set_sidvol", sidvol_arg, 1, op_set_sidvol);
+    r.add_op("c264.set_sidkick", sidaddr_arg, 1, op_set_sidkick);
+    r.add_state("c264.sid_kick", sid_kick_shown);
     r.add_state("c264.sid_one", sid_one);
     r.add_state("c264.sid_two", sid_two);
     r.add_state("c264.sid_sock", sid_sock);
@@ -503,7 +528,7 @@ const CoreDesc c264_desc = {
     "C16 Settings",
     1,
     roms, 8,
-    settings, 11 + CBM1541_NSETTINGS + CBM_MODEL_NSETTINGS,
+    settings, 12 + CBM1541_NSETTINGS + CBM_MODEL_NSETTINGS,
     tasks, 3 + CBM1541_NTASKS + CBM1571_NTASKS + CBM1581_NTASKS,
     filetypes, 3 + CBM1541_NFILETYPES + CBM1571_NFILETYPES + 1,
     media, 3,

@@ -34,12 +34,30 @@ struct Chip {
     uint8_t r[32], b2[32];               // b2: the FPGASID's second bank
     uint32_t acc = 0, acc_q = 0;
     int reads = 0;
-    Chip() { memset(r, 0x5A, 32); memset(b2, 0, 32); b2[28] = 0x27; r[28] = 0x31; r[30] = 0x81; }
+    // a SIDKick: its flash, the configuration in its RAM, the mode it plays (changed by $1D=$FE and a restart alone), the bytes written to the configuration
+    uint8_t flash[64], cfg[64], applied = 1;
+    bool conf = false;
+    int idx = 0, stores = 0, writes = 0;
+    Chip() { memset(r, 0x5A, 32); memset(b2, 0, 32); b2[28] = 0x27; r[28] = 0x31; r[30] = 0x81; memset(flash, 0, sizeof(flash)); flash[0] = 1; restart(); }
+    void restart() { memcpy(cfg, flash, sizeof(cfg)); applied = flash[0]; conf = false; }         // after a long reset or a closed lock
+    bool kick() const { return kind == SIDT_KICK || kind == SIDT_KICK_PICO; }
     void tick() { acc_q = acc; acc = (r[18] & 8) ? 0 : (acc + (uint32_t)(r[15] << 8 | r[14])) & 0xFFFFFF; }
     bool magic(uint8_t a, uint8_t b) const { return r[25] == a && r[26] == b; }
     void wr(int g, uint8_t v)
     {
         if (kind == SIDT_FPGASID && magic(0x82, 0x65) && g >= 28) { b2[g] = v; return; }
+        writes++;
+        if (kick()) {
+            if (g == 31 && v == 0xFF) { conf = true; return; }
+            if (g == 31 && v == 0xFD) { conf = false; return; }
+            if (conf && g == 30) { idx = v; return; }
+            if (conf && g == 29) {
+                if (v == 0xFF) { printf("FAIL $FF to a SIDKick's $1D: its flash is written\n"); g_fails++; }
+                else if (v == 0xFE) applied = cfg[0];
+                else { cfg[idx++ & 63] = v; stores++; }
+                return;
+            }
+        }
         r[g] = v;
         if (g == 18 && (v & 8)) acc = acc_q = 0;
     }
@@ -62,8 +80,10 @@ struct Chip {
         case SIDT_PDSID: return r[29] == 'P' && r[30] == 'D' && g == 30 ? 'S' : 0;
         case SIDT_KICK: case SIDT_KICK_PICO: {
             static const uint8_t p[] = { 0x53, 0x4b, 0x10, 0x09, 0x03, 0x0f, 0 }, t[] = { 0x53, 0x49, 0x44, 0x4b, 0x09, 0x03, 0x0b };
-            const int i = r[30] - 0xE0;
-            return r[31] == 0xFF && g == 29 && i >= 0 && i < 7 ? (kind == SIDT_KICK ? t[i] : p[i]) : 0;
+            if (!conf || g != 29) return 0;
+            const int at = idx++, i = at - 0xE0;
+            if (at < 64) return cfg[at];
+            return i >= 0 && i < 7 ? (kind == SIDT_KICK ? t[i] : p[i]) : 0;
         }
         default: return 0;
         }
@@ -85,13 +105,14 @@ struct Board {
     bool nack_rule = false;              // a lost write leaves the old supply: then only the 12 V rule is checked
     int bad = 0;
     Board() { memset(reg, 0, 16); memset(sq, 0, sizeof(sq)); memset(res, 0, 16); }
+    void restart() { chip[0].restart(); chip[1].restart(); }
     int volt(int s) const { int n = (pins >> (4 * s)) & 3; return n == 3 ? 12 : n == 2 ? 9 : 0; }
     void rule(const char *where)
     {
         for (int s = 0; s < 2; s++) {
             const char *w = 0;
             if (volt(s) == 12 && chip[s].kind != SIDT_6581) w = "12 V on a chip that is no 6581";
-            if (!nack_rule && (reg[2] & 1) && volt(s)) w = "a supply is on while the chips are looked at";
+            if (!nack_rule && !g_ok && (reg[2] & 1) && volt(s)) w = "a supply is on while the chips are looked at";
             if (!nack_rule && ((reg[1] >> s) & 1) && !volt(s)) w = "a socket is enabled without its supply";
             if (!nack_rule && ((reg[1] >> s) & 1) && !lock) w = "a socket is enabled behind the port lock";
             if (w && bad++ < 5) printf("FAIL %s (socket %d, chip %d, %s)\n", w, s + 1, chip[s].kind, where);
@@ -149,7 +170,7 @@ static CoreCtx *g_c;
 static uint8_t bench_rd(uint32_t a) { return a == DRV_port_lock_ADDR ? g_b->lock : g_b->rd(a - DRV_sid_sockets_ADDR); }
 static void bench_wr(uint32_t a, uint8_t v)
 {
-    if (a == DRV_port_lock_ADDR) { g_b->lock = v; return; }
+    if (a == DRV_port_lock_ADDR) { g_b->lock = v; if (!v) g_b->restart(); return; }
     g_b->wr(a - DRV_sid_sockets_ADDR, v);
 }
 
@@ -167,6 +188,7 @@ static void lib_new(Board *b, CoreCtx *c)          // the application starts: it
     g_b = b; g_c = c;
     b->shadow = b->pins = 0; b->lock = 0; b->stuck = false; memset(b->reg, 0, 16);
     g_done = g_ok = g_bad = g_store = false; g_why = "not looked at"; memset(g_seen, 0, sizeof(g_seen));
+    g_chip[0] = g_chip[1] = g_in[0] = g_in[1] = -1;
     for (int s = 0; s < 2; s++) { g_type[s] = 0; g_new[s] = false; g_state[s] = SID_SOCKET_OFF; }
     t_sys.size = sizeof(t_sys); t_sys.sleep_ms = a_sleep; t_sys.delay_us = a_us;
     t_set.size = sizeof(t_set); t_set.extra_get = a_get; t_set.extra_set = a_set;
@@ -192,7 +214,7 @@ struct Io264 : CbmIo {
     uint8_t *drv_buffer(uint32_t bytes, uint32_t *phys) { return dm.buffer(bytes, phys); }
     bool found_first = false;                       // the detection was through when the machine was let go for the first time
     int unresets = 0;
-    void latch() { if (!unresets++) found_first = g_done; }
+    void latch() { if (!unresets++) found_first = g_done; g_b->restart(); }          // the machine is let go: its reset has restarted a SIDKick
 };
 struct App {
     Io264 io; PxRec px; CoreCtx c; Settings *st; Video *vid; BoundedUi ui;
@@ -245,12 +267,13 @@ int main()
             lib_new(&b, 0);
             sid_sockets_start(true);
             if (sid_sockets_type(0) != k1 || sid_sockets_type(1) != k2) { printf("FAIL chips %d %d named %d %d\n", k1, k2, sid_sockets_type(0), sid_sockets_type(1)); g_fails++; }
-            CHECK(b.reg[2] == 0 && b.lock == 0 && b.reg[1] == 0 && b.volt(0) == 0 && b.volt(1) == 0);
+            const int kick = k1 == SIDT_KICK || k1 == SIDT_KICK_PICO || k2 == SIDT_KICK || k2 == SIDT_KICK_PICO;       // its lock stays open
+            CHECK(b.reg[2] == 0 && b.lock == kick && b.reg[1] == 0 && b.volt(0) == 0 && b.volt(1) == 0);
             for (unsigned want : { 1u, 3u, 2u, 0u, 3u, 1u }) {
                 unsigned on = sid_sockets_use(want, SID_VOL_0DB, want == 3, false);
                 CHECK_EQ(on, (want & 1 && k1 ? 1u : 0u) | (want & 2 && k2 ? 2u : 0u));
                 CHECK_EQ(b.reg[1], on);
-                CHECK_EQ(b.lock, on ? 1 : 0);
+                CHECK_EQ(b.lock, on || kick ? 1 : 0);
                 CHECK_EQ(b.volt(0), want & 1 ? volts(k1) : 0);
                 CHECK_EQ(b.volt(1), want & 2 ? volts(k2) : 0);
             }
@@ -476,7 +499,7 @@ int main()
     {
         uint32_t x = 1;
         auto rnd = [&x](int n) { x = x * 1103515245u + 12345u; return (int)((x >> 16) % (uint32_t)n); };
-        const char *const keys[] = { "SID card", "Stereo addresses", "Socket volume", "SID address", "SID clock", "DigiBlaster", "System Mode" };
+        const char *const keys[] = { "SID card", "Stereo addresses", "Socket volume", "SID address", "SID clock", "DigiBlaster", "System Mode", "SIDKick mode" };
         for (int k1 : { SIDT_NONE, SIDT_6581, SIDT_8580, SIDT_FPGASID, SIDT_KICK_PICO }) {
             for (int k2 : { SIDT_NONE, SIDT_6581, SIDT_8580 }) {
                 FakeFs fs; Board b; b.chip[0].kind = k1; b.chip[1].kind = k2;
@@ -487,7 +510,7 @@ int main()
                     const int w = rnd(12);
                     b.refuse_from = rnd(5) ? -1 : b.calls + rnd(3); b.refuse_n = 1 + rnd(5);
                     if (w < 8) {
-                        const int ix = a.st->find(keys[rnd(7)]);
+                        const int ix = a.st->find(keys[rnd(8)]);
                         a.st->set(ix, rnd(a.st->item(ix).nvalues));
                         regset_apply_setting(&a.c, ix);
                     } else if (w < 10) {
@@ -512,7 +535,7 @@ int main()
                 }
                 b.refuse_from = -1;
                 a.row("SID card", 0);
-                CHECK(b.volt(0) == 0 && b.volt(1) == 0 && b.reg[1] == 0 && b.lock == 0);
+                CHECK(b.volt(0) == 0 && b.volt(1) == 0 && b.reg[1] == 0 && b.lock == (sid_sockets_kick() ? 1 : 0));
                 bad += b.bad;
             }
         }
@@ -539,14 +562,14 @@ int main()
         CHECK(a.io.regs[0xB8] == 0 && b.reg[1] == 0);
         a.row("SID card", 3);
         CHECK_STR(a.plays(), "SIDKick Pico in socket 1");
-        CHECK_STR(t_rec.states[0].get(0), "SIDKick Pico");
+        CHECK_STR(t_rec.states[0].get(0), "SIDKick Pico, 8580");
         CHECK_STR(t_rec.states[1].get(0), "None (FF FF FF FF FF FF)");
         Board e; e.stuck_at = 0; lib_new(&e, 0); sid_sockets_start(true);
         CHECK_STR(t_rec.states[0].get(0), "Not detected: bus did not answer");
         CHECK(!sid_sockets_checked());
         // T371: a socket without a named chip says what was read, a detection that did not run why
         Board u; u.chip[0].kind = SIDT_KICK_PICO; u.bad_read = 0; lib_new(&u, 0); sid_sockets_start(true);
-        CHECK_STR(t_rec.states[0].get(0), "SIDKick Pico");
+        CHECK_STR(t_rec.states[0].get(0), "SIDKick Pico, 8580");
         int hit = 0;
         for (int n = 0; n < 60 && !hit; n++) {                                                        // one of its six bytes is another one: no name, the six bytes stand in the row
             Board w; w.chip[0].kind = SIDT_KICK_PICO; w.bad_read = n; w.bad_val = 0xE3; lib_new(&w, 0); sid_sockets_start(true);
@@ -558,6 +581,82 @@ int main()
         CoreCtx run; memset(&run, 0, sizeof(run)); run.started = true;
         Board g; lib_new(&g, &run); sid_sockets_start(true);
         CHECK_STR(t_rec.states[0].get(0), "Not detected: machine was running");
+        bad += b.bad;
+    }
+    // ================ T371 §10: the SIDKick's mode
+    {   // M1 the library: nothing written for "as in the chip", each mode applied and nothing written twice, the old byte back after another mode, no other chip gets a byte
+        Board b; b.chip[0].kind = SIDT_KICK_PICO; b.chip[1].kind = SIDT_8580;
+        lib_new(&b, 0); sid_sockets_start(true);
+        CHECK(sid_sockets_use(3, SID_VOL_0DB, true, false) == 3);
+        Chip &k = b.chip[0];
+        const int other = b.chip[1].writes;
+        int n = b.seqs;
+        sid_sockets_kick_mode(3, -1);
+        CHECK(b.seqs == n && k.stores == 0 && k.applied == 1);
+        for (int m : { 0, 1, 2 }) {
+            sid_sockets_kick_mode(3, m);
+            CHECK(k.applied == m && k.flash[0] == 1 && !k.conf && b.reg[2] == 0 && b.lock == 1);
+            n = b.seqs;
+            sid_sockets_kick_mode(3, m);                                                       // a volume step
+            CHECK_EQ(b.seqs, n);
+        }
+        sid_sockets_kick_mode(3, -1);
+        CHECK(k.applied == 1 && b.chip[1].writes == other);
+        n = b.seqs;
+        sid_sockets_kick_mode(3, -1);
+        sid_sockets_kick_mode(2, 0);                                                           // the SIDKick does not play
+        CHECK(b.seqs == n && b.chip[1].writes == other);
+        CHECK_STR(t_rec.states[0].get(0), "SIDKick Pico, 8580");
+        // the split of the address line (M2's ctrl) is as before after the sequence; a sequence that does not end changes neither type nor supply
+        sid_sockets_use(1, SID_VOL_0DB, true, true);
+        CHECK_EQ(b.reg[2], 2);
+        sid_sockets_kick_mode(1, 0);
+        CHECK(b.reg[2] == 2 && k.applied == 0);
+        b.stuck_at = b.seqs + 2;
+        sid_sockets_kick_mode(1, 2);
+        CHECK(b.reg[2] == 2 && sid_sockets_type(0) == SIDT_KICK_PICO && b.volt(0) == 9 && b.reg[1] == 1);
+        bad += b.bad;
+    }
+    {   // M3, M4 the application: written after the start and after a reset, kept over Off and on, stored; the state row names it
+        FakeFs fs; fs.put_text(CFG, cfg("SID card=Socket 1\nSIDKick mode=6581\n"));
+        {
+            Board b; b.chip[0].kind = SIDT_KICK_PICO; App a(fs, b);
+            Chip &k = b.chip[0];
+            CHECK(a.boot());
+            CHECK(k.applied == 0 && k.flash[0] == 1 && ops_state(&a.c, "c264.sid_kick"));
+            CHECK_STR(t_rec.states[0].get(0), "SIDKick Pico, 6581");
+            char msg[160];
+            CHECK_EQ(boot_cold_reset(&a.c, msg, sizeof(msg)), 0);
+            CHECK_EQ(k.applied, 0);
+            int n = b.seqs;
+            a.row("Socket volume", SID_VOL_0DB + 1);
+            CHECK_EQ(b.seqs, n);
+            a.row("SID card", 0);
+            CHECK(b.lock == 1 && b.reg[1] == 0);
+            a.row("SID card", 3);
+            CHECK(b.lock == 1 && k.applied == 0);
+            a.row("SIDKick mode", 3);
+            CHECK_EQ(k.applied, 2);
+            a.row("SIDKick mode", 0);
+            CHECK_EQ(k.applied, 1);
+            a.row("SIDKick mode", 2);
+            CHECK_EQ(k.applied, 1);
+            a.row("SIDKick mode", 1);
+            bad += b.bad;
+        }
+        Board b; b.chip[0].kind = SIDT_KICK_PICO; App a(fs, b);
+        CHECK(a.boot());
+        CHECK(a.val("SIDKick mode") == 1 && b.chip[0].applied == 0);
+        bad += b.bad;
+    }
+    for (int k : { SIDT_NONE, SIDT_8580, SIDT_FPGASID }) {   // M3 no row and no byte without a SIDKick
+        FakeFs fs; fs.put_text(CFG, cfg("SID card=Socket 1\nSIDKick mode=6581\n"));
+        Board b; b.chip[0].kind = k; App a(fs, b);
+        CHECK(a.boot());
+        CHECK(ops_state(&a.c, "c264.sid_kick") == 0 && b.reg[2] == 0 && b.chip[0].stores == 0);
+        const int n = b.seqs;
+        a.row("SIDKick mode", 2);
+        CHECK_EQ(b.seqs, n);
         bad += b.bad;
     }
     CHECK_EQ(bad, 0);

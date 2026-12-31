@@ -16,6 +16,9 @@ static bool g_done, g_ok;                                          // the detect
 static int g_type[2];
 static bool g_new[2];
 static int g_state[2];                                             // the supply that is set now (SID_SOCKET_*), -1: a write was refused, not known
+static int g_chip[2] = { -1, -1 };                                 // a SIDKick: the emulation mode in the chip (byte 0 of its configuration), read at the start; -1 not known
+static int g_in[2] = { -1, -1 };                                   // the mode written since the chip's last reset; -1 none
+static const char *const kick_names[4] = { "6581", "8580", "8580 DigiBoost", "None" };
 static bool g_store;                                               // the types differ from the stored ones: sid_sockets_use writes them
 static bool g_bad;                                                 // a sequence did not end
 static const char *g_why = "not looked at";                        // no detection: the reason, for the rows (T371)
@@ -41,7 +44,11 @@ static const char *type_state(int s)
     } else if (g_type[s] == SIDT_NONE && g_seen[s].looked) {
         snprintf(t[s], sizeof(t[s]), "None (%02X %02X %02X %02X %02X %02X)", k[0], k[1], k[2], k[3], k[4], k[5]);
     } else {
-        return type_names[g_type[s]];
+        const int m = g_in[s] >= 0 ? g_in[s] : g_chip[s];
+        if ((g_type[s] != SIDT_KICK && g_type[s] != SIDT_KICK_PICO) || m < 0) {
+            return type_names[g_type[s]];
+        }
+        snprintf(t[s], sizeof(t[s]), "%s, %s", type_names[g_type[s]], kick_names[m]);
     }
     return t[s];
 }
@@ -261,6 +268,65 @@ static void detect(int t[2])
     }
 }
 
+// ---- the SIDKick's own setting, its emulation mode (the first SID's). The chip's protocol (SIDKick-pico, Source/SKpico.c): $1F=$FF opens the configuration, $1E is the index,
+// $1D reads or stores the byte there and steps it; $1D=$FE takes the stored bytes into use without writing the chip's flash. $FF there would write the flash: never sent.
+static void kick_read(int s)
+{
+    uint8_t cfg[64];
+    sr_wr(s, 0x1f, 0xff);
+    sr_wr(s, 0x1e, 0);
+    for (int i = 0; i < 64; i++) {
+        cfg[i] = sr_rd(s, 0x1d);
+    }
+    sr_wr(s, 0x1f, 0xfd);
+    if (g_bad) {
+        return;
+    }
+    g_chip[s] = cfg[0] <= 3 ? cfg[0] : -1;
+    char l[96];
+    snprintf(l, sizeof(l), "[sid] socket %d SIDKick config: byte 0 %02X, 8 %02X, 54-56 %02X %02X %02X", s + 1, cfg[0], cfg[8], cfg[54], cfg[55], cfg[56]);
+    g_api->log(l);
+}
+
+static bool is_kick(int s) { return g_type[s] == SIDT_KICK || g_type[s] == SIDT_KICK_PICO; }
+bool sid_sockets_kick(void) { return is_kick(0) || is_kick(1); }
+void sid_sockets_chip_reset(void) { g_in[0] = g_in[1] = -1; }
+
+void sid_sockets_kick_mode(unsigned on, int mode)
+{
+    int want[2] = { -1, -1 };
+    for (int s = 0; s < 2; s++) {
+        if (!g_ok || !(on & (1u << s)) || !is_kick(s)) {
+            continue;
+        }
+        const int w = mode >= 0 ? mode : g_in[s] >= 0 ? g_chip[s] : -1;      // as in the chip: only what this run changed goes back
+        if (w >= 0 && w <= 3 && w != g_in[s]) {
+            want[s] = w;
+        }
+    }
+    if (want[0] < 0 && want[1] < 0) {
+        return;
+    }
+    const uint8_t ctrl = DRV_sid_sockets_ctrl_RD();
+    DRV_sid_sockets_ctrl_WR((uint8_t)(ctrl | 1));                  // the sequence runs; the machine's accesses do not reach the chips meanwhile
+    wait_ms(100);
+    for (int s = 0; s < 2; s++) {
+        if (want[s] < 0) {
+            continue;
+        }
+        sr_wr(s, 0x1f, 0xff);
+        sr_wr(s, 0x1e, 0);
+        sr_wr(s, 0x1d, (uint8_t)want[s]);
+        sr_wr(s, 0x1d, 0xfe);
+        wait_ms(20);
+        sr_wr(s, 0x1f, 0xfd);
+        if (!g_bad) {
+            g_in[s] = want[s];
+        }
+    }
+    DRV_sid_sockets_ctrl_WR(ctrl);
+}
+
 static bool supply(int s, const SidSupply &u)
 {
     for (int k = 0; k < 3; k++) {
@@ -287,6 +353,7 @@ void sid_sockets_start(bool keep)
         return;
     }
     g_done = true;
+    g_chip[0] = g_chip[1] = g_in[0] = g_in[1] = -1;
     DRV_sid_sockets_en_WR(0);
     const SidSupply off = sid_supply(SIDT_NONE, false);
     memset(g_seen, 0xFF, sizeof(g_seen));
@@ -304,8 +371,16 @@ void sid_sockets_start(bool keep)
     wait_ms(100);                                                  // RESET has just gone high: a SIDKick or an ARMSID starts its program first
     int t[2] = { 0, 0 };
     detect(t);
+    bool kick = false;
+    for (int s = 0; s < 2; s++) {
+        if (t[s] == SIDT_KICK || t[s] == SIDT_KICK_PICO) {
+            kick = true;
+            kick_read(s);
+        }
+    }
     DRV_sid_sockets_ctrl_WR(0);
-    DRV_port_lock_release_WR(0);
+    // A SIDKick's lock stays open: RESET held low for seconds with the clock running makes it change its bus timing (4 s) or go back to factory settings (8 s), both written into its flash
+    DRV_port_lock_release_WR(kick && !g_bad ? 1 : 0);
     for (int s = 0; s < 2; s++) {
         const Seen &e = g_seen[s];
         char l[160];
@@ -370,7 +445,7 @@ unsigned sid_sockets_use(unsigned want, int vol, bool stereo, bool split)
     DRV_sid_sockets_gain_s2l_WR((uint8_t)b);
     DRV_sid_sockets_gain_s2r_WR((uint8_t)a);
     DRV_sid_sockets_ctrl_WR(split ? 2 : 0);
-    DRV_port_lock_release_WR(on ? 1 : 0);                          // locked: the port's RESET is low, so a chip that nobody plays is silent
+    DRV_port_lock_release_WR(on || sid_sockets_kick() ? 1 : 0);    // locked: the port's RESET is low, so a chip that nobody plays is silent; a SIDKick: open (sid_sockets_start)
     DRV_sid_sockets_en_WR((uint8_t)on);
     return on;
 }

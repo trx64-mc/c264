@@ -10,7 +10,7 @@
 
 enum { SIDT_NONE = 0, SIDT_6581, SIDT_8580, SIDT_FPGASID, SIDT_SWINSID, SIDT_ARMSID, SIDT_ARM2SID, SIDT_SIDFX, SIDT_DUKESTAH, SIDT_PDSID, SIDT_KICK, SIDT_KICK_PICO, SIDT_N };
 
-// Once per start of the application, before the machine runs: both supplies off, then the detection with the supplies off, then the types are compared with the stored ones.
+// Once per start of the application, before the machine runs: both supplies off, then the detection with the supplies off (a SIDKick's configuration is read, never written), then the types are compared with the stored ones.
 // Any failure (the supply could not be switched off, a bus sequence that does not end) leaves both types at None. A second call does nothing. A 6581 is asked for twice.
 // keep: false in a start that did not read the stored settings (the fallback start, safe mode). Then nothing is known about earlier chips, every 6581 is a new one, and the types
 // are not stored in this run: stored, they would make the chip a known one for a choice this start never saw.
@@ -26,6 +26,14 @@ bool sid_sockets_dual(int s);
 // The sockets to play (mask), the level as an index of sid_vol_names, stereo (socket 1 left, socket 2 right) and the split of the address line. Sets the supplies, then the
 // enables. Returns the mask that plays: a socket without a chip, or whose supply could not be set, is not in it.
 unsigned sid_sockets_use(unsigned want, int vol, bool stereo, bool split);
+
+// A SIDKick (pico or Teensy) is in a socket. Its port lock stays open.
+bool sid_sockets_kick(void);
+// The machine was reset: a SIDKick starts again with the mode of its flash, what was written is gone.
+void sid_sockets_chip_reset(void);
+// The SIDKicks in the sockets of `on` (mask) play `mode`: 0 6581, 1 8580, 2 8580 DigiBoost, -1 as in the chip (nothing is written, unless another mode was written since the chip's
+// last reset: then the byte read at the start goes back). Call it after the machine's reset is released; it writes only what differs and then takes about 120 ms.
+void sid_sockets_kick_mode(unsigned on, int mode);
 
 // ---- the decisions, apart from the hardware (the unit test walks through all of them)
 struct SidSupply { int state; bool shunt, caps; };

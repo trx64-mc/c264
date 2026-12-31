@@ -184,6 +184,14 @@ default = 24
 apply = "c264.set_sidvol"
 show_state = "c264.sid_sock"
 
+# T371 §10: a SIDKick's own emulation mode, listed while one is in a socket; written after every release of the machine's reset, never into the chip's flash
+[[core_setting]]
+key = "SIDKick mode"
+group = "audio"
+values = ["As in the chip", "6581", "8580", "8580 DigiBoost"]
+apply = "c264.set_sidkick"
+show_state = "c264.sid_kick"
+
 # T332 D3: Auto is the 1541 until a disk needs another drive (.d71, .g71: the 1571; .d81: the 1581)
 [[core_setting]]
 key = "Drive model"

@@ -43,6 +43,7 @@ area F5 C264
     setting SID clock = Plus/4 | C64 (default Plus/4, live)
     setting DigiBlaster = Off | On (default Off, live)
     setting Socket volume = Off | -42 dB | -36 dB | -30 dB | -27 dB | -24 dB | -18 dB | -17 dB | -16 dB | -15 dB | -14 dB | -13 dB | -12 dB | -11 dB | -10 dB | -9 dB | -8 dB | -7 dB | -6 dB | -5 dB | -4 dB | -3 dB | -2 dB | -1 dB | 0 dB | +1 dB | +2 dB | +3 dB | +4 dB | +5 dB | +6 dB (default 0 dB, live) [listed while c264.sid_sock]
+    setting SIDKick mode = As in the chip | 6581 | 8580 | 8580 DigiBoost (default As in the chip, live) [listed while c264.sid_kick]
   tab 3 Input
     setting Joystick ports = Normal | Swapped (default Normal, at next reset)
 area F8 System (shifted)

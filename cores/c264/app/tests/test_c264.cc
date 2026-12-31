@@ -623,7 +623,7 @@ int main()
         CHECK_EQ(c264_desc.nroms, 8);                                   // KERNAL, NTSC KERNAL (T316 D8, optional), BASIC, two function ROMs and the 1541's, 1571's and 1581's (cbm1541, optional)
         CHECK(!c264_desc.roms[1].required && !c264_desc.roms[5].required && !c264_desc.roms[6].required && !c264_desc.roms[7].required);
         CHECK(vice_name(c264_desc, "1571 drive", "dos1571-310654-05.bin") && vice_name(c264_desc, "1581 drive", "dos1581-318045-02.bin"));
-        CHECK_EQ(c264_desc.nsettings, 17);                              // eleven of the core (System Mode T316, the Datasette port, T214, the six of the SID card and the sockets, T369), the drive model (T332), the four of the drive and the LED Load Indicator (T159)
+        CHECK_EQ(c264_desc.nsettings, 18);                              // twelve of the core (System Mode T316, the Datasette port, T214, the seven of the SID card and the sockets, T369, T371), the drive model (T332), the four of the drive and the LED Load Indicator (T159)
         CHECK(c264_desc.tasks[0].closes_menu && c264_desc.tasks[1].closes_menu && c264_desc.tasks[2].closes_menu);
         CHECK(desc_has_capability(&c264_desc, "drive_a") && desc_has_capability(&c264_desc, "iec"));
         CHECK(!desc_has_capability(&c264_desc, "tape") && !desc_has_capability(&c264_desc, "sid_sockets"));
