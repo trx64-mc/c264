@@ -24,7 +24,9 @@
 // writes again, the transmitters follow (top.v), the pixel clock moves, mmcm_pix relocks and hdmi_timing takes mode_pix while its reset is high.
 // The connections to the overlay window are the write decode here and the read mux (rhit / rdata over overlay.v's rdata, one clk_sys after
 // addr like overlay.v); overlay.v itself is not touched.
-module mode_req (
+module mode_req #(
+    parameter [3:0] PIC_ROW = 4'd2         // the row at power-up
+) (
     input  wire        clk_sys,
     input  wire        we,
     input  wire [14:0] addr,
@@ -34,10 +36,10 @@ module mode_req (
     input  wire        clk50,
     input  wire        c64_type,           // static: the core is held to the VIC frame lock
     input  wire        fam_v60,            // clk50: the System Mode's family (mode_ctl cdce_v60)
-    output reg  [3:0]  vm_mode = 4'd2,     // clk50: the row the synthesizer is written for (to cdce_mode)
+    output reg  [3:0]  vm_mode = PIC_ROW,     // clk50: the row the synthesizer is written for (to cdce_mode)
     output wire        vm_rst,             // clk50: restart cdce_mode
     input  wire        clk_pix,
-    output reg  [3:0]  mode_pix = 4'd2,    // clk_pix: vm_mode, for hdmi_timing (taken while its rst is high)
+    output reg  [3:0]  mode_pix = PIC_ROW,    // clk_pix: vm_mode, for hdmi_timing (taken while its rst is high)
     output reg         fol_pix = 1'b0,     // clk_pix: Frame follow, for hdmi_timing (taken with the mode)
     input  wire [23:0] fol_st,             // clk_pix: hdmi_timing.fol_st
     input  wire        gt_ready,           // any clock
@@ -66,7 +68,7 @@ module mode_req (
 
     // ---- clk50: take, check, hold
     (* ASYNC_REG = "TRUE" *) reg [2:0] tgl_s = 3'b000;
-    reg  [3:0] req_m = 4'd2;              // the accepted request (the requested row, not the effective one)
+    reg  [3:0] req_m = PIC_ROW;              // the accepted request (the requested row, not the effective one)
     reg  [3:0] hold = 4'd0;
     reg  [7:0] ack_cnt = 8'd0;
     reg        refused = 1'b0;
@@ -91,7 +93,7 @@ module mode_req (
     end
 
     // ---- clk_pix: the mode for hdmi_timing
-    (* ASYNC_REG = "TRUE" *) reg [3:0] mp1 = 4'd2;
+    (* ASYNC_REG = "TRUE" *) reg [3:0] mp1 = PIC_ROW;
     (* ASYNC_REG = "TRUE" *) reg fp1 = 1'b0;
     always @(posedge clk_pix) begin mp1 <= vm_mode; mode_pix <= mp1; fp1 <= fol_q; fol_pix <= fp1; end
 
