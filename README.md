@@ -4,11 +4,18 @@ The Commodore 264 series (C16, C116, Plus/4) for TRX64U MultiCore on the C64 Ult
 
 | Core | Folder | Version |
 |---|---|---|
-| Commodore 264 (C16, Plus/4) | `cores/c264/` | 0.8.0 |
+| Commodore 264 (C16, Plus/4) | `cores/c264/` | 0.9.0 |
 
 Each core is a large core: its own bitstream, its own `.cor`, its own app. State in the registry: maintained.
 
 The 264 series with its TED, drive A as a 1541, 1571 or 1581 and the datasette port. The picture goes to HDMI and to the A/V port.
+
+## New in 0.9.0
+
+- **Apps on F6**: the core's menu has the page `Apps` as soon as an application with a page of its own is installed, for example the terminal (`terminal.u2a`). You add one in the File Browser of the host with **A** (MultiCore 0.4.1).
+- **A USB stick comes back** after a failed transfer. Before, one failed read or write gave the stick up until a restart ([#575](https://github.com/Jondalar/TRX64U-MultiCore/issues/575)).
+- **`SD` is on the screen only while an SD card is in.**
+- Built with SDK 0.13.0. The bitstreams are those of 0.8.0.
 
 ## New in 0.8.0
 
