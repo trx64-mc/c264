@@ -33,6 +33,9 @@ T380 (2026-12-28): Frame follow, taken over from trx64-mc/amiga at c16bc59 (host
 hdmi_modes_amiga.vh in the place of hdmi_modes.vh (rows 0..2 and 6..11 as before, 12..14 for Frame follow On; row 5 is in the table, the application of this core does not offer it). Only comments differ from the Amiga's
 files. hdmi_out.v: FOLLOW 1, the new port core_fr_tgl; top.v: fr_tgl from layer 2 (layer2_extra). tools/follow_rom.py holds the program in hdmi_timing.v.
 
+T418 (2027-01-02, #592): hdmi_modes_amiga.vh is this core's own now (tools/hdmi_modes.py c264-gen of TRX64U-MultiCore): rows 12..14 have the standard totals of rows 0..2 and the clock of the TED's PAL frame, 49.8605 Hz.
+hdmi_timing.v: the words of these rows (tools/follow_rom.py build) and the head comment.
+
 Files:
 app_i2c.v
 app_input.v

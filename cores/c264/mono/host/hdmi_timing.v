@@ -1,5 +1,5 @@
 // T164 WP2 (the host, all cores): the HDMI mode timing generator, from the A1200's (T107 D7). One of the 13 modes of this copy's hdmi_modes_amiga.vh
-// (tools/hdmi_modes.py amiga-gen: the host's rows 0..2 and 6..11, T316's row 5 (1280 x 1024 at 50 Hz), plus T188's Amiga rows 12..14 that run while
+// (tools/hdmi_modes.py c264-gen: the host's rows 0..2 and 6..11, T316's row 5 (1280 x 1024 at 50 Hz), plus this core's rows 12..14 (T418) that run while
 // Frame follow is On, T234) is taken while rst is high and kept; the generator then runs free. A mode that is not in the table (hm_valid 0: rows 3, 4
 // and 15) is refused: `valid` is 0 and the generator never starts (`running` stays 0).
 //
@@ -252,8 +252,8 @@ module hdmi_timing #(
     9'd478: w <= 18'h22608; 9'd479: w <= 18'h00A00; 9'd480: w <= 18'h20465; 9'd481: w <= 18'h21898; 9'd482: w <= 18'h22844; 9'd483: w <= 18'h00A00;
     9'd484: w <= 18'h2028A; 9'd485: w <= 18'h2141C; 9'd486: w <= 18'h223F8; 9'd487: w <= 18'h00A00; 9'd488: w <= 18'h20326; 9'd489: w <= 18'h21540;
     9'd490: w <= 18'h2252C; 9'd491: w <= 18'h00A00; 9'd492: w <= 18'h2041C; 9'd493: w <= 18'h21698; 9'd494: w <= 18'h2266C; 9'd495: w <= 18'h00A00;
-    9'd496: w <= 18'h20271; 9'd497: w <= 18'h21363; 9'd498: w <= 18'h22358; 9'd499: w <= 18'h00A00; 9'd500: w <= 18'h202ED; 9'd501: w <= 18'h217BA;
-    9'd502: w <= 18'h22608; 9'd503: w <= 18'h00A00; 9'd504: w <= 18'h20465; 9'd505: w <= 18'h21A4E; 9'd506: w <= 18'h22844; 9'd507: w <= 18'h00A00;
+    9'd496: w <= 18'h20271; 9'd497: w <= 18'h21360; 9'd498: w <= 18'h22358; 9'd499: w <= 18'h00A00; 9'd500: w <= 18'h202EE; 9'd501: w <= 18'h217BC;
+    9'd502: w <= 18'h22608; 9'd503: w <= 18'h00A00; 9'd504: w <= 18'h20465; 9'd505: w <= 18'h21A50; 9'd506: w <= 18'h22844; 9'd507: w <= 18'h00A00;
     default: w <= 18'h00A00;
     endcase
     // ---- follow_rom end

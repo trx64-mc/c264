@@ -105,7 +105,7 @@ static void run(const Run &r)
                 pcy = d.cy;
             }
             const bool hp = d.hs == (r.row == 12 || r.row == 6 || r.row == 10 || r.row == 0 ? 0 : 1);
-            if (started && (bool)d.vs != pvs && !(hp && !hsw)) bad("the vertical sync changes away from the sync pulse's start, at cx", d.cx, at);   // T390 D1
+            if (started && at >= 0 && (bool)d.vs != pvs && !(hp && !hsw)) bad("the vertical sync changes away from the sync pulse's start, at cx", d.cx, at);   // T390 D1; from the first sync pulse on: before it pvs is not the idle level of a row with negative syncs
             pvs = d.vs;
             if (hp && !hsw) { at = d.cx; fp = x; }
             if (hp) hsw++; else if (hsw && !d.de && !dew) bp++;
@@ -135,20 +135,20 @@ int main(int argc, char **argv)      // arguments: how many runs, and the first 
     // the TED's line: 57 x 8 dots of 4 clocks (ted.v; run_std.sh: 632320 sys_clk a PAL frame of 312 lines = 49.861 Hz); NTSC 262 lines at sys_clk x 2268 / 2497 = 59.923 Hz
     const double P = 1824, N = 1824 * (9. / 10) / (2268. / 2497);
     const Run runs[] = {
-        { 14, 1, 1125, 44, 148, 1920, 1080, 1, 148150412, { { "PAL", 312, 312, P, 1500, 1200, true, false, 1, -1, NONE }, { "menu: core stands", 1, 1, P, 150, 10, true, true, 0, -1, NONE }, { "PAL after the menu", 312, 312, P, 1800, 1500, true, false, 0, -1, NONE } } },
-        { 14, 1, 1125, 44, 148, 1920, 1080, 1, 148150412, { { "NTSC", 262, 262, N, 1500, 1200, true, false, 1, -1, NONE }, { "PAL after NTSC", 312, 312, P, 1800, 1500, true, false, 1, -1, NONE } } },
-        { 13, 1, 749, 40, 220, 1280, 720, 2, 73957821, { { "PAL", 312, 312, P, 1500, 1200, true, false, 1, -1, NONE }, { "NTSC after PAL", 262, 262, N, 1800, 1500, true, false, 1, -1, NONE } } },
+        { 14, 1, 1125, 44, 148, 1920, 1080, 1, 148085621, { { "PAL", 312, 312, P, 1500, 1200, true, false, 1, -1, NONE }, { "menu: core stands", 1, 1, P, 150, 10, true, true, 0, -1, NONE }, { "PAL after the menu", 312, 312, P, 1800, 1500, true, false, 0, -1, NONE } } },
+        { 14, 1, 1125, 44, 148, 1920, 1080, 1, 148085621, { { "NTSC", 262, 262, N, 1500, 1200, true, false, 1, -1, NONE }, { "PAL after NTSC", 312, 312, P, 1800, 1500, true, false, 1, -1, NONE } } },
+        { 13, 1, 750, 40, 220, 1280, 720, 2, 74042811, { { "PAL", 312, 312, P, 1500, 1200, true, false, 1, -1, NONE }, { "NTSC after PAL", 262, 262, N, 1800, 1500, true, false, 1, -1, NONE } } },
         { 8, 1, 1125, 44, 148, 1920, 1080, 1, 148071211, { { "NTSC", 262, 262, N, 1500, 1200, true, false, 1, -1, NONE }, { "PAL on a 60 Hz row", 312, 312, P, 500, 300, false, false, 0, -1, NONE } } },
         { 7, 1, 750, 40, 220, 1280, 720, 2, 74035605, { { "NTSC", 262, 262, N, 1500, 1200, true, false, 1, -1, NONE } } },
-        { 12, 1, 625, 64, 68, 720, 576, 5, 27050460, { { "PAL", 312, 312, P, 1500, 1200, true, false, 1, -1, NONE } } },
+        { 12, 1, 625, 64, 68, 720, 576, 5, 26924658, { { "PAL", 312, 312, P, 1500, 1200, true, false, 1, -1, NONE } } },
         { 6, 1, 525, 96, 48, 640, 480, 5, 25125345, { { "NTSC", 262, 262, N, 1500, 1200, true, false, 1, -1, NONE } } },
         { 9, 1, 650, 124, 88, 800, 600, 3, 41051794, { { "NTSC", 262, 262, N, 1500, 1200, true, false, 1, -1, NONE } } },
         { 10, 1, 806, 136, 160, 1024, 768, 2, 64995343, { { "NTSC", 262, 262, N, 1500, 1200, true, false, 1, -1, NONE } } },
         { 11, 1, 1052, 112, 248, 1280, 1024, 1, 106548910, { { "NTSC", 262, 262, N, 1500, 1200, true, false, 1, -1, NONE } } },
-        { 14, 1, 1125, 44, 148, 1920, 1080, 1, 148150412, { { "PAL", 312, 312, P, 1000, 850, true, false, 1, -1, NONE }, { "one event of 32 missing", 312, 312, P, 1000, 850, true, false, 0, 0, MISSING },
+        { 14, 1, 1125, 44, 148, 1920, 1080, 1, 148085621, { { "PAL", 312, 312, P, 1000, 850, true, false, 1, -1, NONE }, { "one event of 32 missing", 312, 312, P, 1000, 850, true, false, 0, 0, MISSING },
               { "events 0.5 ms late", 312, 312, P, 200, 200, true, false, 0, 0, LATE }, { "20 frames of 311", 312, 312, P, 300, 300, true, false, 0, 0, BURST },
               { "312 -> 311", 311, 311, P, 1200, 1100, true, false, 0, 0, NONE }, { "311 -> 312", 312, 312, P, 1200, 1100, true, false, 0, 0, NONE } } },
-        { 14, 1, 1125, 44, 148, 1920, 1080, 1, 148150412, { { "PAL", 312, 312, P, 1000, 850, true, false, 1, -1, NONE }, { "six disturbed frames", 312, 312, P, 900, 900, true, false, 0, 500, DISTURBED },
+        { 14, 1, 1125, 44, 148, 1920, 1080, 1, 148085621, { { "PAL", 312, 312, P, 1000, 850, true, false, 1, -1, NONE }, { "six disturbed frames", 312, 312, P, 900, 900, true, false, 0, 500, DISTURBED },
               { "core stands", 1, 1, P, 100, 10, true, true, 0, -1, NONE }, { "comes back, worst phase", 312, 312, P, 1700, 1600, true, false, 0, 500, WORST } } },
         { 2, 0, 1125, 44, 148, 1920, 1080, 1, 148869143, { { "Off, PAL", 312, 312, P, 200, 10, false, false, 0, -1, NONE } } },
         { 8, 0, 1125, 44, 148, 1920, 1080, 1, 148071211, { { "Off, NTSC", 262, 262, N, 200, 10, false, false, 0, -1, NONE } } },

@@ -15,7 +15,9 @@ The 264 series with its TED, drive A as a 1541, 1571 or 1581 and the datasette p
 - **Apps on F6**: the core's menu has the page `Apps` as soon as an application with a page of its own is installed, for example the terminal (`terminal.u2a`). You add one in the File Browser of the host with **A** (MultiCore 0.4.1).
 - **A USB stick comes back** after a failed transfer. Before, one failed read or write gave the stick up until a restart ([#575](https://github.com/Jondalar/TRX64U-MultiCore/issues/575)).
 - **`SD` is on the screen only while an SD card is in.**
-- Built with SDK 0.13.0. The bitstreams are those of 0.8.0.
+- **Frame follow (PAL) with the standard HDMI timing**: 576p, 720p and 1080p at 50 Hz now have the standard number of pixels and lines (1080p: 2640 x 1125) at the Plus/4's own rate. Before, the lines were a little too long and 720p had one line too few, which a
+  monitor or a capture device can refuse ([#592](https://github.com/Jondalar/TRX64U-MultiCore/issues/592)). `Frame follow` `Off` is unchanged.
+- Built with SDK 0.13.0, with new bitstreams.
 
 ## New in 0.8.0
 
